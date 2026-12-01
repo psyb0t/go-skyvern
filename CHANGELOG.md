@@ -2,6 +2,16 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.10.1, 2026-12-01
+
+- Added the `computer_use` block. New types are `ComputerUseBlock`, `ComputerUseBlockYAML`, `ComputerUseBlock_DataSchema`, `ComputerUseBlock_Parameters_Item`, `ComputerUseBlockBlockType`, `ComputerUseBlockYAMLBlockType` and their `ComputerUseBlockBlockTypeComputerUse` and `ComputerUseBlockYAMLBlockTypeComputerUse` constants, plus `ComputerUseBlockDataSchema0`, `ComputerUseBlockDataSchema1` and `ComputerUseBlockDataSchema2`.
+- Added `BlockTypeComputerUse` to `BlockType`. Its `Valid` method accepts it.
+- The block unions `WorkflowDefinition_Blocks_Item`, `WorkflowDefinitionYAML_Blocks_Item`, `ForLoopBlock_LoopBlocks_Item`, `ForLoopBlockYAML_LoopBlocks_Item`, `WhileLoopBlock_LoopBlocks_Item` and `WhileLoopBlockYAML_LoopBlocks_Item` gained `AsComputerUseBlock`, `FromComputerUseBlock` and `MergeComputerUseBlock` (the `YAML` unions use the `ComputerUseBlockYAML` names).
+- Added `ArtifactTypeSearchResponse`, the `search_response` artifact type. `ArtifactType.Valid` accepts it.
+- Doc comment changes: `ExtraHttpHeaders` on `WorkflowCreateYAMLRequest` now says responses show values as `***` unless a value is one bare parameter reference. A `***` value keeps the stored value on updates and runs, and is rejected with 422 when no value is stored. Creating a workflow drops `***` entries.
+- The run search docs for `extra_http_headers` now say the search covers header names and bare `{{ parameter }}` values.
+- The step docs for `MaxTurns` and `Tools` now say the last turn allows `finish` and `fail`, and that `fail` is always offered.
+
 ## v0.10.0, 2026-11-25
 
 - Breaking: the apply and extract recipe methods take a new `params` argument after the context. This covers `Client.ApplyToJobV1RecipesJobsApplyPost`, `Client.ExtractJobApplicationV1RecipesJobsExtractPost`, their `WithBody` variants, the `WithResponse` and `WithBodyWithResponse` methods on `ClientWithResponses`, and `NewApplyToJobV1RecipesJobsApplyPostRequest`, `NewExtractJobApplicationV1RecipesJobsExtractPostRequest` and their `WithBody` variants. The `ClientInterface` and `ClientWithResponsesInterface` methods changed the same way. Pass nil to keep the old behavior.

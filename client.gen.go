@@ -291,6 +291,7 @@ const (
 	ArtifactTypeScreenshotPreSubmit         ArtifactType = "screenshot_pre_submit"
 	ArtifactTypeScreenshotProxy             ArtifactType = "screenshot_proxy"
 	ArtifactTypeScriptFile                  ArtifactType = "script_file"
+	ArtifactTypeSearchResponse              ArtifactType = "search_response"
 	ArtifactTypeSessionReplay               ArtifactType = "session_replay"
 	ArtifactTypeSkyvernLog                  ArtifactType = "skyvern_log"
 	ArtifactTypeSkyvernLogRaw               ArtifactType = "skyvern_log_raw"
@@ -362,6 +363,8 @@ func (e ArtifactType) Valid() bool {
 	case ArtifactTypeScreenshotProxy:
 		return true
 	case ArtifactTypeScriptFile:
+		return true
+	case ArtifactTypeSearchResponse:
 		return true
 	case ArtifactTypeSessionReplay:
 		return true
@@ -564,6 +567,7 @@ const (
 	BlockTypeAction            BlockType = "action"
 	BlockTypeAgentStep         BlockType = "agent_step"
 	BlockTypeCode              BlockType = "code"
+	BlockTypeComputerUse       BlockType = "computer_use"
 	BlockTypeConditional       BlockType = "conditional"
 	BlockTypeDataExport        BlockType = "data_export"
 	BlockTypeDownloadToS3      BlockType = "download_to_s3"
@@ -607,6 +611,8 @@ func (e BlockType) Valid() bool {
 	case BlockTypeAgentStep:
 		return true
 	case BlockTypeCode:
+		return true
+	case BlockTypeComputerUse:
 		return true
 	case BlockTypeConditional:
 		return true
@@ -853,6 +859,36 @@ const (
 func (e CodeBlockYAMLBlockType) Valid() bool {
 	switch e {
 	case CodeBlockYAMLBlockTypeCode:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComputerUseBlockBlockType.
+const (
+	ComputerUseBlockBlockTypeComputerUse ComputerUseBlockBlockType = "computer_use"
+)
+
+// Valid indicates whether the value is a known member of the ComputerUseBlockBlockType enum.
+func (e ComputerUseBlockBlockType) Valid() bool {
+	switch e {
+	case ComputerUseBlockBlockTypeComputerUse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComputerUseBlockYAMLBlockType.
+const (
+	ComputerUseBlockYAMLBlockTypeComputerUse ComputerUseBlockYAMLBlockType = "computer_use"
+)
+
+// Valid indicates whether the value is a known member of the ComputerUseBlockYAMLBlockType enum.
+func (e ComputerUseBlockYAMLBlockType) Valid() bool {
+	switch e {
+	case ComputerUseBlockYAMLBlockTypeComputerUse:
 		return true
 	default:
 		return false
@@ -3834,7 +3870,7 @@ type AgentStepBlockYAML struct {
 	// Label Author-facing identifier; must be unique per workflow.
 	Label string `json:"label"`
 
-	// MaxTurns Model turns the step may take. When they run out, the step gets one more turn in which only finish runs.
+	// MaxTurns Model turns the step may take. When they run out, the step gets one more turn in which only finish and fail run.
 	MaxTurns *int                    `json:"max_turns,omitempty"`
 	Model    *map[string]interface{} `json:"model,omitempty"`
 
@@ -3848,7 +3884,7 @@ type AgentStepBlockYAML struct {
 	// Prompt What the step must work out or get done. Rendered as a Jinja template against the run's parameters and earlier block outputs before the step starts.
 	Prompt string `json:"prompt"`
 
-	// Tools The tools the step may call. A block it runs through run_block is named by its block type, such as http_request, and an integration action by <integration id>__<action id>, such as gmail__read_inbox. finish and read_run_data are always offered, and login only when parameter_keys lists a credential parameter. load_skill also offers read_skill_resource, and both are offered only when the run has skills. Without a list the step has no other tools.
+	// Tools The tools the step may call. A block it runs through run_block is named by its block type, such as http_request, and an integration action by <integration id>__<action id>, such as gmail__read_inbox. finish, fail and read_run_data are always offered, and login only when parameter_keys lists a credential parameter. load_skill also offers read_skill_resource, and both are offered only when the run has skills. Without a list the step has no other tools.
 	Tools *[]string `json:"tools,omitempty"`
 }
 
@@ -4526,6 +4562,95 @@ type CodeBlockYAMLDataSchema2 = string
 type CodeBlockYAML_DataSchema struct {
 	union json.RawMessage
 }
+
+// ComputerUseBlock A computer-use task on the run's leased desktop machine; it never opens a hosted browser.
+type ComputerUseBlock struct {
+	BlockType                          *ComputerUseBlockBlockType   `json:"block_type,omitempty"`
+	CompleteCriterion                  *string                      `json:"complete_criterion,omitempty"`
+	CompleteCriterionIsUntrusted       *bool                        `json:"complete_criterion_is_untrusted,omitempty"`
+	CompleteOnDownload                 *bool                        `json:"complete_on_download,omitempty"`
+	CompleteVerification               *bool                        `json:"complete_verification,omitempty"`
+	ContinueOnFailure                  *bool                        `json:"continue_on_failure,omitempty"`
+	DataExtractionGoal                 *string                      `json:"data_extraction_goal,omitempty"`
+	DataSchema                         *ComputerUseBlock_DataSchema `json:"data_schema,omitempty"`
+	DisableCache                       *bool                        `json:"disable_cache,omitempty"`
+	DownloadSuffix                     *string                      `json:"download_suffix,omitempty"`
+	DownloadTimeout                    *float64                     `json:"download_timeout,omitempty"`
+	Engine                             *RunEngine                   `json:"engine,omitempty"`
+	EnginePinned                       *bool                        `json:"engine_pinned,omitempty"`
+	ErrorCodeMapping                   *map[string]string           `json:"error_code_mapping,omitempty"`
+	IgnoreWorkflowSystemPrompt         *bool                        `json:"ignore_workflow_system_prompt,omitempty"`
+	IncludeActionHistoryInVerification *bool                        `json:"include_action_history_in_verification,omitempty"`
+	IncludeExtractedText               *bool                        `json:"include_extracted_text,omitempty"`
+
+	// Label Author-facing identifier for a block; unique within a workflow.
+	Label          string                  `json:"label"`
+	MaxRetries     *int                    `json:"max_retries,omitempty"`
+	MaxStepsPerRun *int                    `json:"max_steps_per_run,omitempty"`
+	Model          *map[string]interface{} `json:"model,omitempty"`
+	NavigationGoal string                  `json:"navigation_goal"`
+
+	// NextBlockLabel Optional pointer to the next block label when constructing a DAG. Defaults to sequential order when omitted.
+	NextBlockLabel      *string                             `json:"next_block_label,omitempty"`
+	NextLoopOnFailure   *bool                               `json:"next_loop_on_failure,omitempty"`
+	OutputParameter     OutputParameter                     `json:"output_parameter"`
+	Parameters          *[]ComputerUseBlock_Parameters_Item `json:"parameters,omitempty"`
+	TaskType            *string                             `json:"task_type,omitempty"`
+	TerminateCriterion  *string                             `json:"terminate_criterion,omitempty"`
+	Title               *string                             `json:"title,omitempty"`
+	TotpIdentifier      *string                             `json:"totp_identifier,omitempty"`
+	TotpVerificationUrl *string                             `json:"totp_verification_url,omitempty"`
+	Url                 *string                             `json:"url,omitempty"`
+}
+
+// ComputerUseBlockBlockType defines model for ComputerUseBlock.BlockType.
+type ComputerUseBlockBlockType string
+
+// ComputerUseBlockDataSchema0 defines model for ComputerUseBlock.DataSchema.0.
+type ComputerUseBlockDataSchema0 map[string]interface{}
+
+// ComputerUseBlockDataSchema1 defines model for ComputerUseBlock.DataSchema.1.
+type ComputerUseBlockDataSchema1 = []interface{}
+
+// ComputerUseBlockDataSchema2 defines model for ComputerUseBlock.DataSchema.2.
+type ComputerUseBlockDataSchema2 = string
+
+// ComputerUseBlock_DataSchema defines model for ComputerUseBlock.DataSchema.
+type ComputerUseBlock_DataSchema struct {
+	union json.RawMessage
+}
+
+// ComputerUseBlock_Parameters_Item defines model for ComputerUseBlock.parameters.Item.
+type ComputerUseBlock_Parameters_Item struct {
+	union json.RawMessage
+}
+
+// ComputerUseBlockYAML defines model for ComputerUseBlockYAML.
+type ComputerUseBlockYAML struct {
+	BlockType                  *ComputerUseBlockYAMLBlockType `json:"block_type,omitempty"`
+	CompleteCriterion          *string                        `json:"complete_criterion,omitempty"`
+	ContinueOnFailure          *bool                          `json:"continue_on_failure,omitempty"`
+	Engine                     *RunEngine                     `json:"engine,omitempty"`
+	IgnoreWorkflowSystemPrompt *bool                          `json:"ignore_workflow_system_prompt,omitempty"`
+
+	// Label Author-facing identifier; must be unique per workflow.
+	Label      string `json:"label"`
+	MaxRetries *int   `json:"max_retries,omitempty"`
+
+	// MaxStepsPerRun Action-step budget for one run, not an exact stop. On the skyvern-3.0 (Task V3) engine, except on action and validation blocks, the effective budget is never below 24: a positive value under 24 runs as 24, and a run still making progress can be granted steps past the budget.
+	MaxStepsPerRun *int                    `json:"max_steps_per_run,omitempty"`
+	Model          *map[string]interface{} `json:"model,omitempty"`
+	NavigationGoal string                  `json:"navigation_goal"`
+
+	// NextBlockLabel Optional pointer to the label of the next block. When omitted, it will default to sequential order. See [[s-4bnl]].
+	NextBlockLabel     *string   `json:"next_block_label,omitempty"`
+	NextLoopOnFailure  *bool     `json:"next_loop_on_failure,omitempty"`
+	ParameterKeys      *[]string `json:"parameter_keys,omitempty"`
+	TerminateCriterion *string   `json:"terminate_criterion,omitempty"`
+}
+
+// ComputerUseBlockYAMLBlockType defines model for ComputerUseBlockYAML.BlockType.
+type ComputerUseBlockYAMLBlockType string
 
 // ConditionalBlock Branching block that selects the next block label based on list-ordered conditions.
 type ConditionalBlock struct {
@@ -9476,7 +9601,7 @@ type WorkflowCreateYAMLRequest struct {
 	Description       *string            `json:"description,omitempty"`
 	EnableSelfHealing *bool              `json:"enable_self_healing,omitempty"`
 
-	// ExtraHttpHeaders On PUT updates, omission keeps the stored value, null clears it, and a supplied value replaces it. An empty object ({}) clears the header map. Values, including ***, are literal.
+	// ExtraHttpHeaders On PUT updates, omission keeps the stored value, null clears it, and a supplied value replaces it. An empty object ({}) clears the header map. Responses show each value as *** unless it is one bare parameter reference such as {{ token }}. On updates and runs, a *** value keeps the stored value for that key, and a *** value for a key with no stored value is rejected with 422. A new workflow has no stored values, so creating one drops *** entries.
 	ExtraHttpHeaders         *map[string]string `json:"extra_http_headers,omitempty"`
 	FolderId                 *string            `json:"folder_id,omitempty"`
 	GenerateScriptOnTerminal *bool              `json:"generate_script_on_terminal,omitempty"`
@@ -13615,6 +13740,519 @@ func (t CodeBlockYAML_DataSchema) MarshalJSON() ([]byte, error) {
 }
 
 func (t *CodeBlockYAML_DataSchema) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsComputerUseBlockDataSchema0 returns the union data inside the ComputerUseBlock_DataSchema as a ComputerUseBlockDataSchema0
+func (t ComputerUseBlock_DataSchema) AsComputerUseBlockDataSchema0() (ComputerUseBlockDataSchema0, error) {
+	var body ComputerUseBlockDataSchema0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromComputerUseBlockDataSchema0 overwrites any union data inside the ComputerUseBlock_DataSchema as the provided ComputerUseBlockDataSchema0
+func (t *ComputerUseBlock_DataSchema) FromComputerUseBlockDataSchema0(v ComputerUseBlockDataSchema0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeComputerUseBlockDataSchema0 performs a merge with any union data inside the ComputerUseBlock_DataSchema, using the provided ComputerUseBlockDataSchema0
+func (t *ComputerUseBlock_DataSchema) MergeComputerUseBlockDataSchema0(v ComputerUseBlockDataSchema0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsComputerUseBlockDataSchema1 returns the union data inside the ComputerUseBlock_DataSchema as a ComputerUseBlockDataSchema1
+func (t ComputerUseBlock_DataSchema) AsComputerUseBlockDataSchema1() (ComputerUseBlockDataSchema1, error) {
+	var body ComputerUseBlockDataSchema1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromComputerUseBlockDataSchema1 overwrites any union data inside the ComputerUseBlock_DataSchema as the provided ComputerUseBlockDataSchema1
+func (t *ComputerUseBlock_DataSchema) FromComputerUseBlockDataSchema1(v ComputerUseBlockDataSchema1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeComputerUseBlockDataSchema1 performs a merge with any union data inside the ComputerUseBlock_DataSchema, using the provided ComputerUseBlockDataSchema1
+func (t *ComputerUseBlock_DataSchema) MergeComputerUseBlockDataSchema1(v ComputerUseBlockDataSchema1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsComputerUseBlockDataSchema2 returns the union data inside the ComputerUseBlock_DataSchema as a ComputerUseBlockDataSchema2
+func (t ComputerUseBlock_DataSchema) AsComputerUseBlockDataSchema2() (ComputerUseBlockDataSchema2, error) {
+	var body ComputerUseBlockDataSchema2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromComputerUseBlockDataSchema2 overwrites any union data inside the ComputerUseBlock_DataSchema as the provided ComputerUseBlockDataSchema2
+func (t *ComputerUseBlock_DataSchema) FromComputerUseBlockDataSchema2(v ComputerUseBlockDataSchema2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeComputerUseBlockDataSchema2 performs a merge with any union data inside the ComputerUseBlock_DataSchema, using the provided ComputerUseBlockDataSchema2
+func (t *ComputerUseBlock_DataSchema) MergeComputerUseBlockDataSchema2(v ComputerUseBlockDataSchema2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ComputerUseBlock_DataSchema) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ComputerUseBlock_DataSchema) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsWorkflowParameter returns the union data inside the ComputerUseBlock_Parameters_Item as a WorkflowParameter
+func (t ComputerUseBlock_Parameters_Item) AsWorkflowParameter() (WorkflowParameter, error) {
+	var body WorkflowParameter
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromWorkflowParameter overwrites any union data inside the ComputerUseBlock_Parameters_Item as the provided WorkflowParameter
+func (t *ComputerUseBlock_Parameters_Item) FromWorkflowParameter(v WorkflowParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"workflow"}`))
+	t.union = b
+	return err
+}
+
+// MergeWorkflowParameter performs a merge with any union data inside the ComputerUseBlock_Parameters_Item, using the provided WorkflowParameter
+func (t *ComputerUseBlock_Parameters_Item) MergeWorkflowParameter(v WorkflowParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"workflow"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsContextParameter returns the union data inside the ComputerUseBlock_Parameters_Item as a ContextParameter
+func (t ComputerUseBlock_Parameters_Item) AsContextParameter() (ContextParameter, error) {
+	var body ContextParameter
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromContextParameter overwrites any union data inside the ComputerUseBlock_Parameters_Item as the provided ContextParameter
+func (t *ComputerUseBlock_Parameters_Item) FromContextParameter(v ContextParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"context"}`))
+	t.union = b
+	return err
+}
+
+// MergeContextParameter performs a merge with any union data inside the ComputerUseBlock_Parameters_Item, using the provided ContextParameter
+func (t *ComputerUseBlock_Parameters_Item) MergeContextParameter(v ContextParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"context"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAWSSecretParameter returns the union data inside the ComputerUseBlock_Parameters_Item as a AWSSecretParameter
+func (t ComputerUseBlock_Parameters_Item) AsAWSSecretParameter() (AWSSecretParameter, error) {
+	var body AWSSecretParameter
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAWSSecretParameter overwrites any union data inside the ComputerUseBlock_Parameters_Item as the provided AWSSecretParameter
+func (t *ComputerUseBlock_Parameters_Item) FromAWSSecretParameter(v AWSSecretParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"aws_secret"}`))
+	t.union = b
+	return err
+}
+
+// MergeAWSSecretParameter performs a merge with any union data inside the ComputerUseBlock_Parameters_Item, using the provided AWSSecretParameter
+func (t *ComputerUseBlock_Parameters_Item) MergeAWSSecretParameter(v AWSSecretParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"aws_secret"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAzureSecretParameter returns the union data inside the ComputerUseBlock_Parameters_Item as a AzureSecretParameter
+func (t ComputerUseBlock_Parameters_Item) AsAzureSecretParameter() (AzureSecretParameter, error) {
+	var body AzureSecretParameter
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAzureSecretParameter overwrites any union data inside the ComputerUseBlock_Parameters_Item as the provided AzureSecretParameter
+func (t *ComputerUseBlock_Parameters_Item) FromAzureSecretParameter(v AzureSecretParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"azure_secret"}`))
+	t.union = b
+	return err
+}
+
+// MergeAzureSecretParameter performs a merge with any union data inside the ComputerUseBlock_Parameters_Item, using the provided AzureSecretParameter
+func (t *ComputerUseBlock_Parameters_Item) MergeAzureSecretParameter(v AzureSecretParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"azure_secret"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBitwardenLoginCredentialParameter returns the union data inside the ComputerUseBlock_Parameters_Item as a BitwardenLoginCredentialParameter
+func (t ComputerUseBlock_Parameters_Item) AsBitwardenLoginCredentialParameter() (BitwardenLoginCredentialParameter, error) {
+	var body BitwardenLoginCredentialParameter
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBitwardenLoginCredentialParameter overwrites any union data inside the ComputerUseBlock_Parameters_Item as the provided BitwardenLoginCredentialParameter
+func (t *ComputerUseBlock_Parameters_Item) FromBitwardenLoginCredentialParameter(v BitwardenLoginCredentialParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"bitwarden_login_credential"}`))
+	t.union = b
+	return err
+}
+
+// MergeBitwardenLoginCredentialParameter performs a merge with any union data inside the ComputerUseBlock_Parameters_Item, using the provided BitwardenLoginCredentialParameter
+func (t *ComputerUseBlock_Parameters_Item) MergeBitwardenLoginCredentialParameter(v BitwardenLoginCredentialParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"bitwarden_login_credential"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBitwardenSensitiveInformationParameter returns the union data inside the ComputerUseBlock_Parameters_Item as a BitwardenSensitiveInformationParameter
+func (t ComputerUseBlock_Parameters_Item) AsBitwardenSensitiveInformationParameter() (BitwardenSensitiveInformationParameter, error) {
+	var body BitwardenSensitiveInformationParameter
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBitwardenSensitiveInformationParameter overwrites any union data inside the ComputerUseBlock_Parameters_Item as the provided BitwardenSensitiveInformationParameter
+func (t *ComputerUseBlock_Parameters_Item) FromBitwardenSensitiveInformationParameter(v BitwardenSensitiveInformationParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"bitwarden_sensitive_information"}`))
+	t.union = b
+	return err
+}
+
+// MergeBitwardenSensitiveInformationParameter performs a merge with any union data inside the ComputerUseBlock_Parameters_Item, using the provided BitwardenSensitiveInformationParameter
+func (t *ComputerUseBlock_Parameters_Item) MergeBitwardenSensitiveInformationParameter(v BitwardenSensitiveInformationParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"bitwarden_sensitive_information"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBitwardenCreditCardDataParameter returns the union data inside the ComputerUseBlock_Parameters_Item as a BitwardenCreditCardDataParameter
+func (t ComputerUseBlock_Parameters_Item) AsBitwardenCreditCardDataParameter() (BitwardenCreditCardDataParameter, error) {
+	var body BitwardenCreditCardDataParameter
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBitwardenCreditCardDataParameter overwrites any union data inside the ComputerUseBlock_Parameters_Item as the provided BitwardenCreditCardDataParameter
+func (t *ComputerUseBlock_Parameters_Item) FromBitwardenCreditCardDataParameter(v BitwardenCreditCardDataParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"bitwarden_credit_card_data"}`))
+	t.union = b
+	return err
+}
+
+// MergeBitwardenCreditCardDataParameter performs a merge with any union data inside the ComputerUseBlock_Parameters_Item, using the provided BitwardenCreditCardDataParameter
+func (t *ComputerUseBlock_Parameters_Item) MergeBitwardenCreditCardDataParameter(v BitwardenCreditCardDataParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"bitwarden_credit_card_data"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsOnePasswordCredentialParameter returns the union data inside the ComputerUseBlock_Parameters_Item as a OnePasswordCredentialParameter
+func (t ComputerUseBlock_Parameters_Item) AsOnePasswordCredentialParameter() (OnePasswordCredentialParameter, error) {
+	var body OnePasswordCredentialParameter
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOnePasswordCredentialParameter overwrites any union data inside the ComputerUseBlock_Parameters_Item as the provided OnePasswordCredentialParameter
+func (t *ComputerUseBlock_Parameters_Item) FromOnePasswordCredentialParameter(v OnePasswordCredentialParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"onepassword"}`))
+	t.union = b
+	return err
+}
+
+// MergeOnePasswordCredentialParameter performs a merge with any union data inside the ComputerUseBlock_Parameters_Item, using the provided OnePasswordCredentialParameter
+func (t *ComputerUseBlock_Parameters_Item) MergeOnePasswordCredentialParameter(v OnePasswordCredentialParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"onepassword"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAzureVaultCredentialParameter returns the union data inside the ComputerUseBlock_Parameters_Item as a AzureVaultCredentialParameter
+func (t ComputerUseBlock_Parameters_Item) AsAzureVaultCredentialParameter() (AzureVaultCredentialParameter, error) {
+	var body AzureVaultCredentialParameter
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAzureVaultCredentialParameter overwrites any union data inside the ComputerUseBlock_Parameters_Item as the provided AzureVaultCredentialParameter
+func (t *ComputerUseBlock_Parameters_Item) FromAzureVaultCredentialParameter(v AzureVaultCredentialParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"azure_vault_credential"}`))
+	t.union = b
+	return err
+}
+
+// MergeAzureVaultCredentialParameter performs a merge with any union data inside the ComputerUseBlock_Parameters_Item, using the provided AzureVaultCredentialParameter
+func (t *ComputerUseBlock_Parameters_Item) MergeAzureVaultCredentialParameter(v AzureVaultCredentialParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"azure_vault_credential"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsOutputParameter returns the union data inside the ComputerUseBlock_Parameters_Item as a OutputParameter
+func (t ComputerUseBlock_Parameters_Item) AsOutputParameter() (OutputParameter, error) {
+	var body OutputParameter
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOutputParameter overwrites any union data inside the ComputerUseBlock_Parameters_Item as the provided OutputParameter
+func (t *ComputerUseBlock_Parameters_Item) FromOutputParameter(v OutputParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"output"}`))
+	t.union = b
+	return err
+}
+
+// MergeOutputParameter performs a merge with any union data inside the ComputerUseBlock_Parameters_Item, using the provided OutputParameter
+func (t *ComputerUseBlock_Parameters_Item) MergeOutputParameter(v OutputParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"output"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCredentialParameter returns the union data inside the ComputerUseBlock_Parameters_Item as a CredentialParameter
+func (t ComputerUseBlock_Parameters_Item) AsCredentialParameter() (CredentialParameter, error) {
+	var body CredentialParameter
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCredentialParameter overwrites any union data inside the ComputerUseBlock_Parameters_Item as the provided CredentialParameter
+func (t *ComputerUseBlock_Parameters_Item) FromCredentialParameter(v CredentialParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"credential"}`))
+	t.union = b
+	return err
+}
+
+// MergeCredentialParameter performs a merge with any union data inside the ComputerUseBlock_Parameters_Item, using the provided CredentialParameter
+func (t *ComputerUseBlock_Parameters_Item) MergeCredentialParameter(v CredentialParameter) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"parameter_type":"credential"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ComputerUseBlock_Parameters_Item) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"parameter_type"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ComputerUseBlock_Parameters_Item) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "aws_secret":
+		return t.AsAWSSecretParameter()
+	case "azure_secret":
+		return t.AsAzureSecretParameter()
+	case "azure_vault_credential":
+		return t.AsAzureVaultCredentialParameter()
+	case "bitwarden_credit_card_data":
+		return t.AsBitwardenCreditCardDataParameter()
+	case "bitwarden_login_credential":
+		return t.AsBitwardenLoginCredentialParameter()
+	case "bitwarden_sensitive_information":
+		return t.AsBitwardenSensitiveInformationParameter()
+	case "context":
+		return t.AsContextParameter()
+	case "credential":
+		return t.AsCredentialParameter()
+	case "onepassword":
+		return t.AsOnePasswordCredentialParameter()
+	case "output":
+		return t.AsOutputParameter()
+	case "workflow":
+		return t.AsWorkflowParameter()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ComputerUseBlock_Parameters_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ComputerUseBlock_Parameters_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -18009,6 +18647,40 @@ func (t *ForLoopBlock_LoopBlocks_Item) MergeAgentStepBlock(v AgentStepBlock) err
 	return err
 }
 
+// AsComputerUseBlock returns the union data inside the ForLoopBlock_LoopBlocks_Item as a ComputerUseBlock
+func (t ForLoopBlock_LoopBlocks_Item) AsComputerUseBlock() (ComputerUseBlock, error) {
+	var body ComputerUseBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromComputerUseBlock overwrites any union data inside the ForLoopBlock_LoopBlocks_Item as the provided ComputerUseBlock
+func (t *ForLoopBlock_LoopBlocks_Item) FromComputerUseBlock(v ComputerUseBlock) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	t.union = b
+	return err
+}
+
+// MergeComputerUseBlock performs a merge with any union data inside the ForLoopBlock_LoopBlocks_Item, using the provided ComputerUseBlock
+func (t *ForLoopBlock_LoopBlocks_Item) MergeComputerUseBlock(v ComputerUseBlock) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t ForLoopBlock_LoopBlocks_Item) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"block_type"`
@@ -18029,6 +18701,8 @@ func (t ForLoopBlock_LoopBlocks_Item) ValueByDiscriminator() (interface{}, error
 		return t.AsAgentStepBlock()
 	case "code":
 		return t.AsCodeBlock()
+	case "computer_use":
+		return t.AsComputerUseBlock()
 	case "conditional":
 		return t.AsConditionalBlock()
 	case "data_export":
@@ -19821,6 +20495,40 @@ func (t *ForLoopBlockYAML_LoopBlocks_Item) MergeIntegrationActionBlockYAML(v Int
 	return err
 }
 
+// AsComputerUseBlockYAML returns the union data inside the ForLoopBlockYAML_LoopBlocks_Item as a ComputerUseBlockYAML
+func (t ForLoopBlockYAML_LoopBlocks_Item) AsComputerUseBlockYAML() (ComputerUseBlockYAML, error) {
+	var body ComputerUseBlockYAML
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromComputerUseBlockYAML overwrites any union data inside the ForLoopBlockYAML_LoopBlocks_Item as the provided ComputerUseBlockYAML
+func (t *ForLoopBlockYAML_LoopBlocks_Item) FromComputerUseBlockYAML(v ComputerUseBlockYAML) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	t.union = b
+	return err
+}
+
+// MergeComputerUseBlockYAML performs a merge with any union data inside the ForLoopBlockYAML_LoopBlocks_Item, using the provided ComputerUseBlockYAML
+func (t *ForLoopBlockYAML_LoopBlocks_Item) MergeComputerUseBlockYAML(v ComputerUseBlockYAML) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t ForLoopBlockYAML_LoopBlocks_Item) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"block_type"`
@@ -19841,6 +20549,8 @@ func (t ForLoopBlockYAML_LoopBlocks_Item) ValueByDiscriminator() (interface{}, e
 		return t.AsAgentStepBlockYAML()
 	case "code":
 		return t.AsCodeBlockYAML()
+	case "computer_use":
+		return t.AsComputerUseBlockYAML()
 	case "conditional":
 		return t.AsConditionalBlockYAML()
 	case "data_export":
@@ -30393,6 +31103,40 @@ func (t *WhileLoopBlock_LoopBlocks_Item) MergeAgentStepBlock(v AgentStepBlock) e
 	return err
 }
 
+// AsComputerUseBlock returns the union data inside the WhileLoopBlock_LoopBlocks_Item as a ComputerUseBlock
+func (t WhileLoopBlock_LoopBlocks_Item) AsComputerUseBlock() (ComputerUseBlock, error) {
+	var body ComputerUseBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromComputerUseBlock overwrites any union data inside the WhileLoopBlock_LoopBlocks_Item as the provided ComputerUseBlock
+func (t *WhileLoopBlock_LoopBlocks_Item) FromComputerUseBlock(v ComputerUseBlock) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	t.union = b
+	return err
+}
+
+// MergeComputerUseBlock performs a merge with any union data inside the WhileLoopBlock_LoopBlocks_Item, using the provided ComputerUseBlock
+func (t *WhileLoopBlock_LoopBlocks_Item) MergeComputerUseBlock(v ComputerUseBlock) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t WhileLoopBlock_LoopBlocks_Item) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"block_type"`
@@ -30413,6 +31157,8 @@ func (t WhileLoopBlock_LoopBlocks_Item) ValueByDiscriminator() (interface{}, err
 		return t.AsAgentStepBlock()
 	case "code":
 		return t.AsCodeBlock()
+	case "computer_use":
+		return t.AsComputerUseBlock()
 	case "conditional":
 		return t.AsConditionalBlock()
 	case "data_export":
@@ -31718,6 +32464,40 @@ func (t *WhileLoopBlockYAML_LoopBlocks_Item) MergeIntegrationActionBlockYAML(v I
 	return err
 }
 
+// AsComputerUseBlockYAML returns the union data inside the WhileLoopBlockYAML_LoopBlocks_Item as a ComputerUseBlockYAML
+func (t WhileLoopBlockYAML_LoopBlocks_Item) AsComputerUseBlockYAML() (ComputerUseBlockYAML, error) {
+	var body ComputerUseBlockYAML
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromComputerUseBlockYAML overwrites any union data inside the WhileLoopBlockYAML_LoopBlocks_Item as the provided ComputerUseBlockYAML
+func (t *WhileLoopBlockYAML_LoopBlocks_Item) FromComputerUseBlockYAML(v ComputerUseBlockYAML) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	t.union = b
+	return err
+}
+
+// MergeComputerUseBlockYAML performs a merge with any union data inside the WhileLoopBlockYAML_LoopBlocks_Item, using the provided ComputerUseBlockYAML
+func (t *WhileLoopBlockYAML_LoopBlocks_Item) MergeComputerUseBlockYAML(v ComputerUseBlockYAML) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t WhileLoopBlockYAML_LoopBlocks_Item) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"block_type"`
@@ -31738,6 +32518,8 @@ func (t WhileLoopBlockYAML_LoopBlocks_Item) ValueByDiscriminator() (interface{},
 		return t.AsAgentStepBlockYAML()
 	case "code":
 		return t.AsCodeBlockYAML()
+	case "computer_use":
+		return t.AsComputerUseBlockYAML()
 	case "conditional":
 		return t.AsConditionalBlockYAML()
 	case "data_export":
@@ -33219,6 +34001,40 @@ func (t *WorkflowDefinition_Blocks_Item) MergeAgentStepBlock(v AgentStepBlock) e
 	return err
 }
 
+// AsComputerUseBlock returns the union data inside the WorkflowDefinition_Blocks_Item as a ComputerUseBlock
+func (t WorkflowDefinition_Blocks_Item) AsComputerUseBlock() (ComputerUseBlock, error) {
+	var body ComputerUseBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromComputerUseBlock overwrites any union data inside the WorkflowDefinition_Blocks_Item as the provided ComputerUseBlock
+func (t *WorkflowDefinition_Blocks_Item) FromComputerUseBlock(v ComputerUseBlock) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	t.union = b
+	return err
+}
+
+// MergeComputerUseBlock performs a merge with any union data inside the WorkflowDefinition_Blocks_Item, using the provided ComputerUseBlock
+func (t *WorkflowDefinition_Blocks_Item) MergeComputerUseBlock(v ComputerUseBlock) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t WorkflowDefinition_Blocks_Item) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"block_type"`
@@ -33239,6 +34055,8 @@ func (t WorkflowDefinition_Blocks_Item) ValueByDiscriminator() (interface{}, err
 		return t.AsAgentStepBlock()
 	case "code":
 		return t.AsCodeBlock()
+	case "computer_use":
+		return t.AsComputerUseBlock()
 	case "conditional":
 		return t.AsConditionalBlock()
 	case "data_export":
@@ -34969,6 +35787,40 @@ func (t *WorkflowDefinitionYAML_Blocks_Item) MergeIntegrationActionBlockYAML(v I
 	return err
 }
 
+// AsComputerUseBlockYAML returns the union data inside the WorkflowDefinitionYAML_Blocks_Item as a ComputerUseBlockYAML
+func (t WorkflowDefinitionYAML_Blocks_Item) AsComputerUseBlockYAML() (ComputerUseBlockYAML, error) {
+	var body ComputerUseBlockYAML
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromComputerUseBlockYAML overwrites any union data inside the WorkflowDefinitionYAML_Blocks_Item as the provided ComputerUseBlockYAML
+func (t *WorkflowDefinitionYAML_Blocks_Item) FromComputerUseBlockYAML(v ComputerUseBlockYAML) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	t.union = b
+	return err
+}
+
+// MergeComputerUseBlockYAML performs a merge with any union data inside the WorkflowDefinitionYAML_Blocks_Item, using the provided ComputerUseBlockYAML
+func (t *WorkflowDefinitionYAML_Blocks_Item) MergeComputerUseBlockYAML(v ComputerUseBlockYAML) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"block_type":"computer_use"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t WorkflowDefinitionYAML_Blocks_Item) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"block_type"`
@@ -34989,6 +35841,8 @@ func (t WorkflowDefinitionYAML_Blocks_Item) ValueByDiscriminator() (interface{},
 		return t.AsAgentStepBlockYAML()
 	case "code":
 		return t.AsCodeBlockYAML()
+	case "computer_use":
+		return t.AsComputerUseBlockYAML()
 	case "conditional":
 		return t.AsConditionalBlockYAML()
 	case "data_export":
@@ -37285,7 +38139,7 @@ type ClientInterface interface {
 	// | Parameter **key** | The `key` of any workflow parameter definition associated with the run |
 	// | Parameter **description** | The `description` of any workflow parameter definition |
 	// | Run parameter **value** | The actual value supplied for any parameter when the run was created |
-	// | `extra_http_headers` | Extra HTTP headers attached to the run (searched as raw JSON text) |
+	// | `extra_http_headers` | Extra HTTP headers attached to the run (header names, and values that are a bare `{{ parameter }}` reference) |
 	// | `webhook_callback_url` | The webhook URL the run posts its result to |
 	//
 	// Soft-deleted parameter definitions are excluded from key/description matching. A run is returned if **any** of the fields above contain the search term.
@@ -38580,7 +39434,7 @@ func (c *Client) CreateWorkflowV1AgentsPost(ctx context.Context, params *CreateW
 // | Parameter **key** | The `key` of any workflow parameter definition associated with the run |
 // | Parameter **description** | The `description` of any workflow parameter definition |
 // | Run parameter **value** | The actual value supplied for any parameter when the run was created |
-// | `extra_http_headers` | Extra HTTP headers attached to the run (searched as raw JSON text) |
+// | `extra_http_headers` | Extra HTTP headers attached to the run (header names, and values that are a bare `{{ parameter }}` reference) |
 // | `webhook_callback_url` | The webhook URL the run posts its result to |
 //
 // Soft-deleted parameter definitions are excluded from key/description matching. A run is returned if **any** of the fields above contain the search term.
@@ -48223,7 +49077,7 @@ type ClientWithResponsesInterface interface {
 	// | Parameter **key** | The `key` of any workflow parameter definition associated with the run |
 	// | Parameter **description** | The `description` of any workflow parameter definition |
 	// | Run parameter **value** | The actual value supplied for any parameter when the run was created |
-	// | `extra_http_headers` | Extra HTTP headers attached to the run (searched as raw JSON text) |
+	// | `extra_http_headers` | Extra HTTP headers attached to the run (header names, and values that are a bare `{{ parameter }}` reference) |
 	// | `webhook_callback_url` | The webhook URL the run posts its result to |
 	//
 	// Soft-deleted parameter definitions are excluded from key/description matching. A run is returned if **any** of the fields above contain the search term.
@@ -54617,7 +55471,7 @@ func (c *ClientWithResponses) CreateWorkflowV1AgentsPostWithResponse(ctx context
 // | Parameter **key** | The `key` of any workflow parameter definition associated with the run |
 // | Parameter **description** | The `description` of any workflow parameter definition |
 // | Run parameter **value** | The actual value supplied for any parameter when the run was created |
-// | `extra_http_headers` | Extra HTTP headers attached to the run (searched as raw JSON text) |
+// | `extra_http_headers` | Extra HTTP headers attached to the run (header names, and values that are a bare `{{ parameter }}` reference) |
 // | `webhook_callback_url` | The webhook URL the run posts its result to |
 //
 // Soft-deleted parameter definitions are excluded from key/description matching. A run is returned if **any** of the fields above contain the search term.
