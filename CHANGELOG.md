@@ -2,6 +2,14 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.10.2, 2026-12-03
+
+- Added `ComputerUseAgentLoop`, a string enum with `ComputerUseAgentLoopTaskV1` (`task_v1`) and `ComputerUseAgentLoopVendorSdk` (`vendor_sdk`). Its `Valid` method accepts both.
+- Added an optional `AgentLoop` field, sent as `agent_loop`, to `ComputerUseBlock` and `ComputerUseBlockYAML`. It picks the step loop or the vendor's own SDK loop.
+- Doc comment changes: `JsonSchema` on `FileParserBlockYAML` now says a separate model reads the parsed content, cut at 256,000 tokens, and its answer replaces the content as the block output. A ZIP archive ignores it.
+- `ResponseBody` on `RunWebhookReplayResponse` is documented as always null.
+- `UpdateBrowserSessionRequest` and the `UpdateBrowserSessionV1BrowserSessionsBrowserSessionIdPatch` docs now say a session on an external browser provider fixes `generate_browser_profile` at creation and returns 409 on update.
+
 ## v0.10.1, 2026-12-01
 
 - Added the `computer_use` block. New types are `ComputerUseBlock`, `ComputerUseBlockYAML`, `ComputerUseBlock_DataSchema`, `ComputerUseBlock_Parameters_Item`, `ComputerUseBlockBlockType`, `ComputerUseBlockYAMLBlockType` and their `ComputerUseBlockBlockTypeComputerUse` and `ComputerUseBlockYAMLBlockTypeComputerUse` constants, plus `ComputerUseBlockDataSchema0`, `ComputerUseBlockDataSchema1` and `ComputerUseBlockDataSchema2`.

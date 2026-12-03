@@ -865,6 +865,24 @@ func (e CodeBlockYAMLBlockType) Valid() bool {
 	}
 }
 
+// Defines values for ComputerUseAgentLoop.
+const (
+	ComputerUseAgentLoopTaskV1    ComputerUseAgentLoop = "task_v1"
+	ComputerUseAgentLoopVendorSdk ComputerUseAgentLoop = "vendor_sdk"
+)
+
+// Valid indicates whether the value is a known member of the ComputerUseAgentLoop enum.
+func (e ComputerUseAgentLoop) Valid() bool {
+	switch e {
+	case ComputerUseAgentLoopTaskV1:
+		return true
+	case ComputerUseAgentLoopVendorSdk:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ComputerUseBlockBlockType.
 const (
 	ComputerUseBlockBlockTypeComputerUse ComputerUseBlockBlockType = "computer_use"
@@ -4563,8 +4581,13 @@ type CodeBlockYAML_DataSchema struct {
 	union json.RawMessage
 }
 
+// ComputerUseAgentLoop Which loop a computer_use block runs: today's step loop, or the computer-use vendor's own SDK loop.
+type ComputerUseAgentLoop string
+
 // ComputerUseBlock A computer-use task on the run's leased desktop machine; it never opens a hosted browser.
 type ComputerUseBlock struct {
+	// AgentLoop Which loop a computer_use block runs: today's step loop, or the computer-use vendor's own SDK loop.
+	AgentLoop                          *ComputerUseAgentLoop        `json:"agent_loop,omitempty"`
 	BlockType                          *ComputerUseBlockBlockType   `json:"block_type,omitempty"`
 	CompleteCriterion                  *string                      `json:"complete_criterion,omitempty"`
 	CompleteCriterionIsUntrusted       *bool                        `json:"complete_criterion_is_untrusted,omitempty"`
@@ -4627,6 +4650,8 @@ type ComputerUseBlock_Parameters_Item struct {
 
 // ComputerUseBlockYAML defines model for ComputerUseBlockYAML.
 type ComputerUseBlockYAML struct {
+	// AgentLoop Which loop a computer_use block runs: today's step loop, or the computer-use vendor's own SDK loop.
+	AgentLoop                  *ComputerUseAgentLoop          `json:"agent_loop,omitempty"`
 	BlockType                  *ComputerUseBlockYAMLBlockType `json:"block_type,omitempty"`
 	CompleteCriterion          *string                        `json:"complete_criterion,omitempty"`
 	ContinueOnFailure          *bool                          `json:"continue_on_failure,omitempty"`
@@ -5881,9 +5906,11 @@ type FileParserBlockYAML struct {
 	FileUrl           string                        `json:"file_url"`
 
 	// ForceOcr PDF only: ignore the PDF's embedded text layer and read the pages with vision OCR instead. Use it when a PDF's text layer is unreadable in a way Skyvern does not detect on its own. OCR reads at most the first 50 pages, so a longer PDF loses the rest; leave this off unless the text layer is unusable.
-	ForceOcr                   *bool                   `json:"force_ocr,omitempty"`
-	IgnoreWorkflowSystemPrompt *bool                   `json:"ignore_workflow_system_prompt,omitempty"`
-	JsonSchema                 *map[string]interface{} `json:"json_schema,omitempty"`
+	ForceOcr                   *bool `json:"force_ocr,omitempty"`
+	IgnoreWorkflowSystemPrompt *bool `json:"ignore_workflow_system_prompt,omitempty"`
+
+	// JsonSchema With json_schema, a separate model reads the parsed content (cut at 256,000 tokens) and the block's output is that model's answer, checked against the schema, instead of the content. A ZIP archive ignores json_schema and returns its file list.
+	JsonSchema *map[string]interface{} `json:"json_schema,omitempty"`
 
 	// Label Author-facing identifier; must be unique per workflow.
 	Label string                  `json:"label"`
@@ -7506,7 +7533,7 @@ type RunWebhookReplayResponse struct {
 	// Payload JSON payload that was delivered during the replay attempt
 	Payload string `json:"payload"`
 
-	// ResponseBody Body returned by the webhook receiver (truncated to 2KB)
+	// ResponseBody Always null; the receiver's response body is not returned
 	ResponseBody *string `json:"response_body,omitempty"`
 
 	// RunId Identifier of the run that was replayed
@@ -8993,7 +9020,7 @@ type UpdateBrowserProfileRequest_ProxyLocation struct {
 
 // UpdateBrowserSessionRequest defines model for UpdateBrowserSessionRequest.
 type UpdateBrowserSessionRequest struct {
-	// GenerateBrowserProfile Enable or disable saving this session's browser profile when it ends. Can be toggled while the session is still alive; the value is read at session teardown.
+	// GenerateBrowserProfile Enable or disable saving this session's browser profile when it ends. Can be toggled while the session is still alive, except on a session hosted by an external browser provider, where it is fixed when the session is created (409); the value is read at session teardown.
 	GenerateBrowserProfile bool `json:"generate_browser_profile"`
 }
 
@@ -38514,7 +38541,7 @@ type ClientInterface interface {
 
 	// UpdateBrowserSessionV1BrowserSessionsBrowserSessionIdPatchWithBody Update a session
 	//
-	// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile.
+	// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile. A session hosted by an external browser provider fixes it at creation and returns 409.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -38523,7 +38550,7 @@ type ClientInterface interface {
 
 	// UpdateBrowserSessionV1BrowserSessionsBrowserSessionIdPatch Update a session
 	//
-	// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile.
+	// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile. A session hosted by an external browser provider fixes it at creation and returns 409.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -40229,7 +40256,7 @@ func (c *Client) GetBrowserSessionV1BrowserSessionsBrowserSessionIdGet(ctx conte
 
 // UpdateBrowserSessionV1BrowserSessionsBrowserSessionIdPatchWithBody Update a session
 //
-// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile.
+// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile. A session hosted by an external browser provider fixes it at creation and returns 409.
 //
 // Takes any type of body and a specified content type.
 //
@@ -40248,7 +40275,7 @@ func (c *Client) UpdateBrowserSessionV1BrowserSessionsBrowserSessionIdPatchWithB
 
 // UpdateBrowserSessionV1BrowserSessionsBrowserSessionIdPatch Update a session
 //
-// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile.
+// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile. A session hosted by an external browser provider fixes it at creation and returns 409.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -49500,7 +49527,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateBrowserSessionV1BrowserSessionsBrowserSessionIdPatchWithBodyWithResponse Update a session
 	//
-	// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile.
+	// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile. A session hosted by an external browser provider fixes it at creation and returns 409.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -49509,7 +49536,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateBrowserSessionV1BrowserSessionsBrowserSessionIdPatchWithResponse Update a session
 	//
-	// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile.
+	// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile. A session hosted by an external browser provider fixes it at creation and returns 409.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -56146,7 +56173,7 @@ func (c *ClientWithResponses) GetBrowserSessionV1BrowserSessionsBrowserSessionId
 
 // UpdateBrowserSessionV1BrowserSessionsBrowserSessionIdPatchWithBodyWithResponse Update a session
 //
-// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile.
+// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile. A session hosted by an external browser provider fixes it at creation and returns 409.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -56161,7 +56188,7 @@ func (c *ClientWithResponses) UpdateBrowserSessionV1BrowserSessionsBrowserSessio
 
 // UpdateBrowserSessionV1BrowserSessionsBrowserSessionIdPatchWithResponse Update a session
 //
-// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile.
+// Update a live browser session. Currently supports toggling generate_browser_profile, which is read when the session ends to decide whether to save its browser profile. A session hosted by an external browser provider fixes it at creation and returns 409.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
