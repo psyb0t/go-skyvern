@@ -2,6 +2,15 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.10.3, 2026-12-05
+
+- Added `EmailTransportOutlook` (`outlook`) to `EmailTransport`. Its `Valid` method accepts it.
+- Added an optional `EmberAuthored` field, sent as `ember_authored`, to `Workflow`. It is true when Ember wrote any version of the agent and is set by the detail endpoint only.
+- Added an optional `EmberSessionId` field, sent as `ember_session_id`, to `WorkflowRun`. It holds the ID of the Ember chat that started the run.
+- `Workflow.CopilotAuthored` and `WorkflowRun.CopilotSessionId` are now marked deprecated. They carry the same values as `EmberAuthored` and `EmberSessionId`.
+- Doc comment changes: the copilot is now called Ember in `CodeBlockYAML` and the workflow `CompletionContract` fields. `CreatedBy` on `BrowserSessionResponse`, `Workflow` and `WorkflowRun` documents the `copilot` value. `RunnableType` on `BrowserSessionResponse` documents `copilot_build_test_prestart`.
+- `CredentialId` and `Sender` on `SendEmailBlockYAML` no longer say they are Gmail only. `Sender` is required for SMTP.
+
 ## v0.10.2, 2026-12-03
 
 - Added `ComputerUseAgentLoop`, a string enum with `ComputerUseAgentLoopTaskV1` (`task_v1`) and `ComputerUseAgentLoopVendorSdk` (`vendor_sdk`). Its `Valid` method accepts both.

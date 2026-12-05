@@ -1290,14 +1290,17 @@ func (e EmailOrganizeAction) Valid() bool {
 
 // Defines values for EmailTransport.
 const (
-	EmailTransportGmail EmailTransport = "gmail"
-	EmailTransportSmtp  EmailTransport = "smtp"
+	EmailTransportGmail   EmailTransport = "gmail"
+	EmailTransportOutlook EmailTransport = "outlook"
+	EmailTransportSmtp    EmailTransport = "smtp"
 )
 
 // Valid indicates whether the value is a known member of the EmailTransport enum.
 func (e EmailTransport) Valid() bool {
 	switch e {
 	case EmailTransportGmail:
+		return true
+	case EmailTransportOutlook:
 		return true
 	case EmailTransportSmtp:
 		return true
@@ -4303,7 +4306,7 @@ type BrowserSessionResponse struct {
 	// CreatedAt Timestamp when the session was created (the timestamp for the initial request)
 	CreatedAt time.Time `json:"created_at"`
 
-	// CreatedBy ID of the user who created the session
+	// CreatedBy ID of the user who created the session, or `copilot`. `copilot` means Ember.
 	CreatedBy *string `json:"created_by,omitempty"`
 
 	// DeletedAt Timestamp when the session was deleted, if applicable
@@ -4338,7 +4341,7 @@ type BrowserSessionResponse struct {
 	// Example: tsk_123456
 	RunnableId *string `json:"runnable_id,omitempty"`
 
-	// RunnableType Type of the current runnable associated with this session (workflow, task etc)
+	// RunnableType Type of the current runnable associated with this session (workflow, task etc). `copilot_build_test_prestart` marks a browser Ember started before a test run.
 	//
 	// Example: task
 	RunnableType *string `json:"runnable_type,omitempty"`
@@ -4533,7 +4536,7 @@ type CodeBlockYAML struct {
 	BlockType *CodeBlockYAMLBlockType `json:"block_type,omitempty"`
 	Code      string                  `json:"code"`
 
-	// CodeEditedByHand True when a person edited this block's code in the editor's code field since the Goal was last confirmed, so the Goal may no longer describe the code. Set by the editor; a value the copilot submits is ignored in favour of the stored one
+	// CodeEditedByHand True when a person edited this block's code in the editor's code field since the Goal was last confirmed, so the Goal may no longer describe the code. Set by the editor; a value Ember submits is ignored in favour of the stored one
 	CodeEditedByHand  *bool `json:"code_edited_by_hand,omitempty"`
 	ContinueOnFailure *bool `json:"continue_on_failure,omitempty"`
 
@@ -4541,7 +4544,7 @@ type CodeBlockYAML struct {
 	DataSchema       *CodeBlockYAML_DataSchema `json:"data_schema,omitempty"`
 	ErrorCodeMapping *map[string]string        `json:"error_code_mapping,omitempty"`
 
-	// GoalNeedsRegeneration True when a person edited the Goal and the code has not been rebuilt from it yet. Set by the editor or the workflow API; a value the copilot submits is ignored in favour of the stored one
+	// GoalNeedsRegeneration True when a person edited the Goal and the code has not been rebuilt from it yet. Set by the editor or the workflow API; a value Ember submits is ignored in favour of the stored one
 	GoalNeedsRegeneration      *bool `json:"goal_needs_regeneration,omitempty"`
 	IgnoreWorkflowSystemPrompt *bool `json:"ignore_workflow_system_prompt,omitempty"`
 
@@ -4560,7 +4563,7 @@ type CodeBlockYAML struct {
 	// Steps Plain-language step outline mapped to code line ranges; always rebuilt from the code on save, so any value sent is ignored
 	Steps *[]CodeBlockStepYAML `json:"steps,omitempty"`
 
-	// UserOwnedGoal True when a person wrote this block's Goal, so copilot regenerations keep their text. Set by the editor or the workflow API; a value the copilot submits is ignored in favour of the stored one
+	// UserOwnedGoal True when a person wrote this block's Goal, so Ember regenerations keep their text. Set by the editor or the workflow API; a value Ember submits is ignored in favour of the stored one
 	UserOwnedGoal *bool `json:"user_owned_goal,omitempty"`
 }
 
@@ -7716,7 +7719,7 @@ type SendEmailBlockYAML struct {
 	ConnectionId      *string   `json:"connection_id,omitempty"`
 	ContinueOnFailure *bool     `json:"continue_on_failure,omitempty"`
 
-	// CredentialId ID of a connected Google account that has send permission. Used only with transport 'gmail'.
+	// CredentialId ID of a connected account with send permission.
 	CredentialId *string `json:"credential_id,omitempty"`
 
 	// CredentialSource 'nango' sends from the connected account named by connection_id instead of credential_id.
@@ -7740,7 +7743,7 @@ type SendEmailBlockYAML struct {
 	// ReplyToMessageId Gmail message ID to reply to in its original thread; requires send and read permissions.
 	ReplyToMessageId *string `json:"reply_to_message_id,omitempty"`
 
-	// Sender From address. Required unless transport is 'gmail'.
+	// Sender From address. Required for SMTP.
 	Sender                         *string         `json:"sender,omitempty"`
 	SmtpHostSecretParameterKey     *string         `json:"smtp_host_secret_parameter_key,omitempty"`
 	SmtpPasswordSecretParameterKey *string         `json:"smtp_password_secret_parameter_key,omitempty"`
@@ -9545,17 +9548,27 @@ type Workflow struct {
 	// - cli: the Skyvern CLI
 	// - api: any other API or SDK caller
 	// - internal: a workflow Skyvern creates for its own runs (task v2, login, credential tests)
-	BuildSource              *WorkflowBuildSource    `json:"build_source,omitempty"`
-	CacheKey                 *string                 `json:"cache_key,omitempty"`
-	CdpConnectHeaders        *map[string]string      `json:"cdp_connect_headers,omitempty"`
-	CodeVersion              *int                    `json:"code_version,omitempty"`
-	CopilotAuthored          *bool                   `json:"copilot_authored,omitempty"`
-	CreatedAt                time.Time               `json:"created_at"`
-	CreatedBy                *string                 `json:"created_by,omitempty"`
-	DeletedAt                *time.Time              `json:"deleted_at,omitempty"`
-	Description              *string                 `json:"description,omitempty"`
-	EditedBy                 *string                 `json:"edited_by,omitempty"`
-	EffectiveDefaultEngine   *RunEngine              `json:"effective_default_engine,omitempty"`
+	BuildSource       *WorkflowBuildSource `json:"build_source,omitempty"`
+	CacheKey          *string              `json:"cache_key,omitempty"`
+	CdpConnectHeaders *map[string]string   `json:"cdp_connect_headers,omitempty"`
+	CodeVersion       *int                 `json:"code_version,omitempty"`
+
+	// CopilotAuthored Deprecated: same value as `ember_authored`.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	CopilotAuthored *bool     `json:"copilot_authored,omitempty"`
+	CreatedAt       time.Time `json:"created_at"`
+
+	// CreatedBy Who created this version: a user ID, or `copilot` when Ember did. `copilot` means Ember; `copilot_test` marks a draft Ember saved to test a build.
+	CreatedBy   *string    `json:"created_by,omitempty"`
+	DeletedAt   *time.Time `json:"deleted_at,omitempty"`
+	Description *string    `json:"description,omitempty"`
+
+	// EditedBy Who last edited this version: a user ID, or `copilot`. `copilot` means Ember.
+	EditedBy               *string    `json:"edited_by,omitempty"`
+	EffectiveDefaultEngine *RunEngine `json:"effective_default_engine,omitempty"`
+
+	// EmberAuthored True when Ember wrote any version of this agent. Populated by the detail endpoint only.
+	EmberAuthored            *bool                   `json:"ember_authored,omitempty"`
 	EnableSelfHealing        *bool                   `json:"enable_self_healing,omitempty"`
 	ExtraHttpHeaders         *map[string]string      `json:"extra_http_headers,omitempty"`
 	FolderId                 *string                 `json:"folder_id,omitempty"`
@@ -9573,7 +9586,7 @@ type Workflow struct {
 	// OriginalCreatedAt When the agent's first version was created. Populated by the list endpoint only.
 	OriginalCreatedAt *time.Time `json:"original_created_at,omitempty"`
 
-	// OriginalCreatedBy Who created the agent's first version. Populated by the list and detail endpoints only.
+	// OriginalCreatedBy Who created the agent's first version. `copilot` means Ember. Populated by the list and detail endpoints only.
 	OriginalCreatedBy     *string                 `json:"original_created_by,omitempty"`
 	PersistBrowserSession *bool                   `json:"persist_browser_session,omitempty"`
 	PinSavedSessionIp     *bool                   `json:"pin_saved_session_ip,omitempty"`
@@ -9675,7 +9688,7 @@ type WorkflowDefinition struct {
 	Blocks          []WorkflowDefinition_Blocks_Item `json:"blocks"`
 	BrowserSettings *BrowserSettings                 `json:"browser_settings,omitempty"`
 
-	// CompletionContract Copilot-managed: what a run of this workflow must produce, graded at run finalization. Derived from the request when a workflow is accepted; not intended to be authored by hand.
+	// CompletionContract Ember-managed: what a run of this workflow must produce, graded at run finalization. Derived from the request when a workflow is accepted; not intended to be authored by hand.
 	CompletionContract   *map[string]interface{}              `json:"completion_contract,omitempty"`
 	ErrorCodeMapping     *map[string]string                   `json:"error_code_mapping,omitempty"`
 	FinallyBlockLabel    *string                              `json:"finally_block_label,omitempty"`
@@ -9700,7 +9713,7 @@ type WorkflowDefinitionYAML struct {
 	Blocks          []WorkflowDefinitionYAML_Blocks_Item `json:"blocks"`
 	BrowserSettings *BrowserSettings                     `json:"browser_settings,omitempty"`
 
-	// CompletionContract Copilot-managed: what a run of this workflow must produce, graded at run finalization. Derived from the request when a workflow is accepted; not intended to be authored by hand.
+	// CompletionContract Ember-managed: what a run of this workflow must produce, graded at run finalization. Derived from the request when a workflow is accepted; not intended to be authored by hand.
 	CompletionContract   *map[string]interface{}                  `json:"completion_contract,omitempty"`
 	ErrorCodeMapping     *map[string]string                       `json:"error_code_mapping,omitempty"`
 	FinallyBlockLabel    *string                                  `json:"finally_block_label,omitempty"`
@@ -9868,14 +9881,20 @@ type WorkflowRun struct {
 	CachedCreditsUsed      *int                    `json:"cached_credits_used,omitempty"`
 	CdpConnectHeaders      *map[string]string      `json:"cdp_connect_headers,omitempty"`
 	CodeGen                *bool                   `json:"code_gen,omitempty"`
-	CopilotSessionId       *string                 `json:"copilot_session_id,omitempty"`
-	CreatedAt              time.Time               `json:"created_at"`
 
-	// CreatedBy ID of the user who started the run
-	CreatedBy                           *string                   `json:"created_by,omitempty"`
-	CreditsUsed                         *int                      `json:"credits_used,omitempty"`
-	DebugSessionId                      *string                   `json:"debug_session_id,omitempty"`
-	DependsOnWorkflowRunId              *string                   `json:"depends_on_workflow_run_id,omitempty"`
+	// CopilotSessionId Deprecated: same value as `ember_session_id`.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	CopilotSessionId *string   `json:"copilot_session_id,omitempty"`
+	CreatedAt        time.Time `json:"created_at"`
+
+	// CreatedBy ID of the user who started the run, or `copilot`. `copilot` means Ember.
+	CreatedBy              *string `json:"created_by,omitempty"`
+	CreditsUsed            *int    `json:"credits_used,omitempty"`
+	DebugSessionId         *string `json:"debug_session_id,omitempty"`
+	DependsOnWorkflowRunId *string `json:"depends_on_workflow_run_id,omitempty"`
+
+	// EmberSessionId ID of the Ember chat that started this run, or null.
+	EmberSessionId                      *string                   `json:"ember_session_id,omitempty"`
 	ExtraHttpHeaders                    *map[string]string        `json:"extra_http_headers,omitempty"`
 	FailureCategory                     *[]map[string]interface{} `json:"failure_category,omitempty"`
 	FailureReason                       *string                   `json:"failure_reason,omitempty"`
