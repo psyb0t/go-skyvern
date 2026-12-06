@@ -2,6 +2,11 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.10.4, 2026-12-06
+
+- Added `WorkflowParameterSensitivity`, a string enum with `WorkflowParameterSensitivityPermissive` (`permissive`) and `WorkflowParameterSensitivityRedacted` (`redacted`). Its `Valid` method accepts both.
+- Added an optional `Sensitivity` field, sent as `sensitivity`, to `WorkflowParameter` and `WorkflowParameterYAML`.
+
 ## v0.10.3, 2026-12-05
 
 - Added `EmailTransportOutlook` (`outlook`) to `EmailTransport`. Its `Valid` method accepts it.

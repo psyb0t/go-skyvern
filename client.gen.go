@@ -3211,6 +3211,24 @@ func (e WorkflowParameterParameterType) Valid() bool {
 	}
 }
 
+// Defines values for WorkflowParameterSensitivity.
+const (
+	WorkflowParameterSensitivityPermissive WorkflowParameterSensitivity = "permissive"
+	WorkflowParameterSensitivityRedacted   WorkflowParameterSensitivity = "redacted"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowParameterSensitivity enum.
+func (e WorkflowParameterSensitivity) Valid() bool {
+	switch e {
+	case WorkflowParameterSensitivityPermissive:
+		return true
+	case WorkflowParameterSensitivityRedacted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkflowParameterType.
 const (
 	WorkflowParameterTypeBoolean      WorkflowParameterType = "boolean"
@@ -9742,6 +9760,7 @@ type WorkflowParameter struct {
 	Key                   string                          `json:"key"`
 	ModifiedAt            time.Time                       `json:"modified_at"`
 	ParameterType         *WorkflowParameterParameterType `json:"parameter_type,omitempty"`
+	Sensitivity           *WorkflowParameterSensitivity   `json:"sensitivity,omitempty"`
 	WorkflowId            string                          `json:"workflow_id"`
 	WorkflowParameterId   string                          `json:"workflow_parameter_id"`
 	WorkflowParameterType WorkflowParameterType           `json:"workflow_parameter_type"`
@@ -9773,6 +9792,9 @@ type WorkflowParameter_DefaultValue struct {
 // WorkflowParameterParameterType defines model for WorkflowParameter.ParameterType.
 type WorkflowParameterParameterType string
 
+// WorkflowParameterSensitivity defines model for WorkflowParameterSensitivity.
+type WorkflowParameterSensitivity string
+
 // WorkflowParameterType defines model for WorkflowParameterType.
 type WorkflowParameterType string
 
@@ -9782,6 +9804,7 @@ type WorkflowParameterYAML struct {
 	Description           *string                             `json:"description,omitempty"`
 	Key                   string                              `json:"key"`
 	ParameterType         *WorkflowParameterYAMLParameterType `json:"parameter_type,omitempty"`
+	Sensitivity           *WorkflowParameterSensitivity       `json:"sensitivity,omitempty"`
 	WorkflowParameterType WorkflowParameterType               `json:"workflow_parameter_type"`
 }
 
