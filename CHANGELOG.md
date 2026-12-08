@@ -2,6 +2,11 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.10.5, 2026-12-08
+
+- Added an optional `RequestedBy` field, sent as `requested_by`, to `TaskRunListItem`. It holds the ID of the user who asked Ember to start the run, when Ember started it.
+- Added an optional `ExcludeEmberRuns` field, sent as the `exclude_ember_runs` query parameter, to `GetRunsV2V1RunsGetParams`. When true, the run list leaves out the test runs Ember starts while it builds an agent. They are listed by default.
+
 ## v0.10.4, 2026-12-06
 
 - Added `WorkflowParameterSensitivity`, a string enum with `WorkflowParameterSensitivityPermissive` (`permissive`) and `WorkflowParameterSensitivityRedacted` (`redacted`). Its `Valid` method accepts both.

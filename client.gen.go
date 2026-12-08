@@ -8225,8 +8225,11 @@ type TaskRunListItem struct {
 	CreatedAt time.Time `json:"created_at"`
 
 	// CreatedBy ID of the user who started the run
-	CreatedBy   *string    `json:"created_by,omitempty"`
-	FinishedAt  *time.Time `json:"finished_at,omitempty"`
+	CreatedBy  *string    `json:"created_by,omitempty"`
+	FinishedAt *time.Time `json:"finished_at,omitempty"`
+
+	// RequestedBy ID of the user who asked Ember to start the run, when Ember started it
+	RequestedBy *string    `json:"requested_by,omitempty"`
 	RunId       string     `json:"run_id"`
 	ScriptRun   *bool      `json:"script_run,omitempty"`
 	StartedAt   *time.Time `json:"started_at,omitempty"`
@@ -11502,6 +11505,9 @@ type GetRunsV2V1RunsGetParams struct {
 
 	// FailureCategory Exact-match filter on a workflow run's top classifier failure category (`failure_category[0].category`). Only failed, terminated, and timed_out runs are eligible; canceled runs are never returned by this filter. Applies to `run_type=workflow_run` only , combined with a task run_type it matches nothing.
 	FailureCategory *string `form:"failure_category,omitempty" json:"failure_category,omitempty"`
+
+	// ExcludeEmberRuns Leave out the test runs that Ember starts while it builds an agent. They are listed by default.
+	ExcludeEmberRuns *bool `form:"exclude_ember_runs,omitempty" json:"exclude_ember_runs,omitempty"`
 
 	// XApiKey Skyvern API key for authentication. API key can be found at https://app.skyvern.com/settings.
 	XApiKey *string `json:"x-api-key,omitempty"`
@@ -47080,6 +47086,18 @@ func NewGetRunsV2V1RunsGetRequest(server string, params *GetRunsV2V1RunsGetParam
 		if params.FailureCategory != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "failure_category", *params.FailureCategory, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ExcludeEmberRuns != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "exclude_ember_runs", *params.ExcludeEmberRuns, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
