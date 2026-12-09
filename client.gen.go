@@ -3215,6 +3215,7 @@ func (e WorkflowParameterParameterType) Valid() bool {
 const (
 	WorkflowParameterSensitivityPermissive WorkflowParameterSensitivity = "permissive"
 	WorkflowParameterSensitivityRedacted   WorkflowParameterSensitivity = "redacted"
+	WorkflowParameterSensitivitySecret     WorkflowParameterSensitivity = "secret"
 )
 
 // Valid indicates whether the value is a known member of the WorkflowParameterSensitivity enum.
@@ -3223,6 +3224,8 @@ func (e WorkflowParameterSensitivity) Valid() bool {
 	case WorkflowParameterSensitivityPermissive:
 		return true
 	case WorkflowParameterSensitivityRedacted:
+		return true
+	case WorkflowParameterSensitivitySecret:
 		return true
 	default:
 		return false

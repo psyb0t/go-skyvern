@@ -2,6 +2,10 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.10.6, 2026-12-09
+
+- Added `WorkflowParameterSensitivitySecret` (`secret`) to `WorkflowParameterSensitivity`. Its `Valid` method accepts it.
+
 ## v0.10.5, 2026-12-08
 
 - Added an optional `RequestedBy` field, sent as `requested_by`, to `TaskRunListItem`. It holds the ID of the user who asked Ember to start the run, when Ember started it.
