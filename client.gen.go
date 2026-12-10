@@ -865,24 +865,6 @@ func (e CodeBlockYAMLBlockType) Valid() bool {
 	}
 }
 
-// Defines values for ComputerUseAgentLoop.
-const (
-	ComputerUseAgentLoopTaskV1    ComputerUseAgentLoop = "task_v1"
-	ComputerUseAgentLoopVendorSdk ComputerUseAgentLoop = "vendor_sdk"
-)
-
-// Valid indicates whether the value is a known member of the ComputerUseAgentLoop enum.
-func (e ComputerUseAgentLoop) Valid() bool {
-	switch e {
-	case ComputerUseAgentLoopTaskV1:
-		return true
-	case ComputerUseAgentLoopVendorSdk:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ComputerUseBlockBlockType.
 const (
 	ComputerUseBlockBlockTypeComputerUse ComputerUseBlockBlockType = "computer_use"
@@ -4605,13 +4587,8 @@ type CodeBlockYAML_DataSchema struct {
 	union json.RawMessage
 }
 
-// ComputerUseAgentLoop Which loop a computer_use block runs: today's step loop, or the computer-use vendor's own SDK loop.
-type ComputerUseAgentLoop string
-
 // ComputerUseBlock A computer-use task on the run's leased desktop machine; it never opens a hosted browser.
 type ComputerUseBlock struct {
-	// AgentLoop Which loop a computer_use block runs: today's step loop, or the computer-use vendor's own SDK loop.
-	AgentLoop                          *ComputerUseAgentLoop        `json:"agent_loop,omitempty"`
 	BlockType                          *ComputerUseBlockBlockType   `json:"block_type,omitempty"`
 	CompleteCriterion                  *string                      `json:"complete_criterion,omitempty"`
 	CompleteCriterionIsUntrusted       *bool                        `json:"complete_criterion_is_untrusted,omitempty"`
@@ -4674,8 +4651,6 @@ type ComputerUseBlock_Parameters_Item struct {
 
 // ComputerUseBlockYAML defines model for ComputerUseBlockYAML.
 type ComputerUseBlockYAML struct {
-	// AgentLoop Which loop a computer_use block runs: today's step loop, or the computer-use vendor's own SDK loop.
-	AgentLoop                  *ComputerUseAgentLoop          `json:"agent_loop,omitempty"`
 	BlockType                  *ComputerUseBlockYAMLBlockType `json:"block_type,omitempty"`
 	CompleteCriterion          *string                        `json:"complete_criterion,omitempty"`
 	ContinueOnFailure          *bool                          `json:"continue_on_failure,omitempty"`
@@ -4830,6 +4805,9 @@ type CreateBrowserSessionRequest struct {
 	BrowserProfileId *string                `json:"browser_profile_id,omitempty"`
 	BrowserSettings  *BrowserSettings       `json:"browser_settings,omitempty"`
 	BrowserType      *PersistentBrowserType `json:"browser_type,omitempty"`
+
+	// EnableExternalDownloads Enable explicit file retrieval for a standalone Anchor session. The session cannot be adopted by a run.
+	EnableExternalDownloads *bool `json:"enable_external_downloads,omitempty"`
 
 	// Extensions A list of extensions to install in the browser session.
 	Extensions *[]Extensions `json:"extensions,omitempty"`
@@ -5452,6 +5430,7 @@ type EmailInboxBlock struct {
 	Prompt          *string                            `json:"prompt,omitempty"`
 	Sender          *string                            `json:"sender,omitempty"`
 	Subject         *string                            `json:"subject,omitempty"`
+	TriggerEmail    *bool                              `json:"trigger_email,omitempty"`
 }
 
 // EmailInboxBlockBlockType defines model for EmailInboxBlock.BlockType.
@@ -5484,8 +5463,10 @@ type EmailInboxBlockYAML struct {
 	IncludeBody                *bool                          `json:"include_body,omitempty"`
 
 	// Label Author-facing identifier; must be unique per workflow.
-	Label         string                  `json:"label"`
-	MaxResults    *int                    `json:"max_results,omitempty"`
+	Label      string `json:"label"`
+	MaxResults *int   `json:"max_results,omitempty"`
+
+	// MessageId Read one email by ID. With a Gmail trigger, `{{ email.id }}` is the email that started the run.
 	MessageId     *string                 `json:"message_id,omitempty"`
 	Model         *map[string]interface{} `json:"model,omitempty"`
 	NewerThanDays *int                    `json:"newer_than_days,omitempty"`
@@ -5503,6 +5484,9 @@ type EmailInboxBlockYAML struct {
 	Prompt        *string   `json:"prompt,omitempty"`
 	Sender        *string   `json:"sender,omitempty"`
 	Subject       *string   `json:"subject,omitempty"`
+
+	// TriggerEmail Change only the email that started this run. Use on organize steps when the workflow's Gmail trigger uses the same account, and leave sender, subject and newer_than_days empty.
+	TriggerEmail *bool `json:"trigger_email,omitempty"`
 }
 
 // EmailInboxBlockYAMLBlockType defines model for EmailInboxBlockYAML.BlockType.
@@ -6294,14 +6278,18 @@ type GoogleSheetsWriteBlockYAML struct {
 	Model *map[string]interface{} `json:"model,omitempty"`
 
 	// NextBlockLabel Optional pointer to the label of the next block. When omitted, it will default to sequential order. See [[s-4bnl]].
-	NextBlockLabel    *string                              `json:"next_block_label,omitempty"`
-	NextLoopOnFailure *bool                                `json:"next_loop_on_failure,omitempty"`
-	ParameterKeys     *[]string                            `json:"parameter_keys,omitempty"`
-	Range             *string                              `json:"range,omitempty"`
-	SheetName         *string                              `json:"sheet_name,omitempty"`
-	SpreadsheetUrl    string                               `json:"spreadsheet_url"`
-	Values            *string                              `json:"values,omitempty"`
-	WriteMode         *GoogleSheetsWriteBlockYAMLWriteMode `json:"write_mode,omitempty"`
+	NextBlockLabel    *string   `json:"next_block_label,omitempty"`
+	NextLoopOnFailure *bool     `json:"next_loop_on_failure,omitempty"`
+	ParameterKeys     *[]string `json:"parameter_keys,omitempty"`
+	Range             *string   `json:"range,omitempty"`
+	SheetName         *string   `json:"sheet_name,omitempty"`
+	SpreadsheetUrl    string    `json:"spreadsheet_url"`
+
+	// Values JSON text of the rows to write: an array of rows, each an array of cell values, e.g. [["30 %"]] for one cell. A text cell must be a quoted JSON string; a bare value such as 30 % is rejected. Rows may instead all be JSON objects; column_mapping is then required and maps their keys to sheet column letters at or after the range's first column.
+	//
+	// Example: [["30 %"]]
+	Values    *string                              `json:"values,omitempty"`
+	WriteMode *GoogleSheetsWriteBlockYAMLWriteMode `json:"write_mode,omitempty"`
 }
 
 // GoogleSheetsWriteBlockYAMLBlockType defines model for GoogleSheetsWriteBlockYAML.BlockType.

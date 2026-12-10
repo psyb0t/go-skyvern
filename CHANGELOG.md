@@ -2,6 +2,14 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.11.0, 2026-12-10
+
+- Removed the `ComputerUseAgentLoop` type and its constants `ComputerUseAgentLoopTaskV1` and `ComputerUseAgentLoopVendorSdk`.
+- Removed the `AgentLoop` field (`agent_loop`) from `ComputerUseBlock` and `ComputerUseBlockYAML`.
+- Added an optional `EnableExternalDownloads` field, sent as `enable_external_downloads`, to `CreateBrowserSessionRequest`. It turns on explicit file retrieval for a standalone Anchor session, which a run cannot adopt.
+- Added an optional `TriggerEmail` field, sent as `trigger_email`, to `EmailInboxBlock` and `EmailInboxBlockYAML`. When set, the block works only on the email that started the run.
+- Documented `EmailInboxBlockYAML.MessageId` and `GoogleSheetsWriteBlockYAML.Values`.
+
 ## v0.10.6, 2026-12-09
 
 - Added `WorkflowParameterSensitivitySecret` (`secret`) to `WorkflowParameterSensitivity`. Its `Valid` method accepts it.
