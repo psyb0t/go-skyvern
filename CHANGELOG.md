@@ -2,6 +2,13 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.11.1, 2026-12-11
+
+- Added optional `ActionId` (`action_id`), `ActionOrder` (`action_order`) and `ActionType` (`action_type`) fields to `Artifact`. They are set on screenshot artifacts that belong to an action, in the response of the run artifacts endpoint.
+- Added an optional `TotpVerificationUrl` field, sent as `totp_verification_url`, to `CodeBlock` and `CodeBlockYAML`. It is a webhook the worker asks for one-time codes and magic links.
+- Added optional `MaxRetries`, `RetryDelaySeconds` and `RetryNonIdempotent` fields (`max_retries`, `retry_delay_seconds`, `retry_non_idempotent`) to `HttpRequestBlock` and `HttpRequestBlockYAML`. They control request retries, and POST and PATCH retry only when `RetryNonIdempotent` is true.
+- Raised the Go version in `go.mod` and `Dockerfile.dev` to 1.26.12, which fixes three `net/http` vulnerabilities (GO-2026-7049, GO-2026-7051, GO-2026-7052) reported by `govulncheck`.
+
 ## v0.11.0, 2026-12-10
 
 - Removed the `ComputerUseAgentLoop` type and its constants `ComputerUseAgentLoopTaskV1` and `ComputerUseAgentLoopVendorSdk`.

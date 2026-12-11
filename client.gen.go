@@ -3917,6 +3917,14 @@ type AgentStepBlockYAMLBlockType string
 
 // Artifact defines model for Artifact.
 type Artifact struct {
+	// ActionId The action this screenshot was taken for. Set only on screenshot_action artifacts that belong to an action, and only in the response of GET /v1/runs/{run_id}/artifacts. When one screenshot covers several actions, this is the first of them.
+	ActionId *string `json:"action_id,omitempty"`
+
+	// ActionOrder The order of that action, starting at 0: within its step on the step engine, within its task on Task V3. Sort by created_at for capture order.
+	ActionOrder *int `json:"action_order,omitempty"`
+
+	// ActionType The type of the action this screenshot was taken for, such as click or input_text.
+	ActionType       *string      `json:"action_type,omitempty"`
 	AiSuggestionId   *string      `json:"ai_suggestion_id,omitempty"`
 	Archived         *bool        `json:"archived,omitempty"`
 	ArtifactId       string       `json:"artifact_id"`
@@ -4487,13 +4495,14 @@ type CodeBlock struct {
 	Model *map[string]interface{} `json:"model,omitempty"`
 
 	// NextBlockLabel Optional pointer to the next block label when constructing a DAG. Defaults to sequential order when omitted.
-	NextBlockLabel    *string                      `json:"next_block_label,omitempty"`
-	NextLoopOnFailure *bool                        `json:"next_loop_on_failure,omitempty"`
-	OutputParameter   OutputParameter              `json:"output_parameter"`
-	Parameters        *[]CodeBlock_Parameters_Item `json:"parameters,omitempty"`
-	Prompt            *string                      `json:"prompt,omitempty"`
-	Steps             *[]CodeBlockStep             `json:"steps,omitempty"`
-	UserOwnedGoal     *bool                        `json:"user_owned_goal,omitempty"`
+	NextBlockLabel      *string                      `json:"next_block_label,omitempty"`
+	NextLoopOnFailure   *bool                        `json:"next_loop_on_failure,omitempty"`
+	OutputParameter     OutputParameter              `json:"output_parameter"`
+	Parameters          *[]CodeBlock_Parameters_Item `json:"parameters,omitempty"`
+	Prompt              *string                      `json:"prompt,omitempty"`
+	Steps               *[]CodeBlockStep             `json:"steps,omitempty"`
+	TotpVerificationUrl *string                      `json:"totp_verification_url,omitempty"`
+	UserOwnedGoal       *bool                        `json:"user_owned_goal,omitempty"`
 }
 
 // CodeBlockBlockType defines model for CodeBlock.BlockType.
@@ -4565,6 +4574,9 @@ type CodeBlockYAML struct {
 
 	// Steps Plain-language step outline mapped to code line ranges; always rebuilt from the code on save, so any value sent is ignored
 	Steps *[]CodeBlockStepYAML `json:"steps,omitempty"`
+
+	// TotpVerificationUrl 2FA Verification URL: a webhook the worker asks, ahead of email/SMS sources, when otp() or credential.otp() waits for a code and when credential.magic_link(page) waits for a sign-in link, which it opens in the page. A poll whose webhook request errors skips the email/SMS sources. One URL serves every such call in the block; the helpers take no URL argument
+	TotpVerificationUrl *string `json:"totp_verification_url,omitempty"`
 
 	// UserOwnedGoal True when a person wrote this block's Goal, so Ember regenerations keep their text. Set by the editor or the workflow API; a value Ember submits is ignored in favour of the stored one
 	UserOwnedGoal *bool `json:"user_owned_goal,omitempty"`
@@ -6316,15 +6328,18 @@ type HttpRequestBlock struct {
 	IgnoreWorkflowSystemPrompt *bool                      `json:"ignore_workflow_system_prompt,omitempty"`
 
 	// Label Author-facing identifier for a block; unique within a workflow.
-	Label  string                  `json:"label"`
-	Method *string                 `json:"method,omitempty"`
-	Model  *map[string]interface{} `json:"model,omitempty"`
+	Label      string                  `json:"label"`
+	MaxRetries *int                    `json:"max_retries,omitempty"`
+	Method     *string                 `json:"method,omitempty"`
+	Model      *map[string]interface{} `json:"model,omitempty"`
 
 	// NextBlockLabel Optional pointer to the next block label when constructing a DAG. Defaults to sequential order when omitted.
 	NextBlockLabel      *string                             `json:"next_block_label,omitempty"`
 	NextLoopOnFailure   *bool                               `json:"next_loop_on_failure,omitempty"`
 	OutputParameter     OutputParameter                     `json:"output_parameter"`
 	Parameters          *[]HttpRequestBlock_Parameters_Item `json:"parameters,omitempty"`
+	RetryDelaySeconds   *int                                `json:"retry_delay_seconds,omitempty"`
+	RetryNonIdempotent  *bool                               `json:"retry_non_idempotent,omitempty"`
 	SaveResponseAsFile  *bool                               `json:"save_response_as_file,omitempty"`
 	SecretResponsePaths *[]string                           `json:"secret_response_paths,omitempty"`
 	Timeout             *int                                `json:"timeout,omitempty"`
@@ -6351,14 +6366,23 @@ type HttpRequestBlockYAML struct {
 	IgnoreWorkflowSystemPrompt *bool                          `json:"ignore_workflow_system_prompt,omitempty"`
 
 	// Label Author-facing identifier; must be unique per workflow.
-	Label  string                  `json:"label"`
-	Method *string                 `json:"method,omitempty"`
-	Model  *map[string]interface{} `json:"model,omitempty"`
+	Label string `json:"label"`
+
+	// MaxRetries How many times to send the request again before the block fails. Failures to connect and 429 answers retry for every method. Timeouts and 5xx answers retry only for GET, HEAD, OPTIONS, PUT and DELETE, unless retry_non_idempotent is on. Other 4xx answers never retry.
+	MaxRetries *int                    `json:"max_retries,omitempty"`
+	Method     *string                 `json:"method,omitempty"`
+	Model      *map[string]interface{} `json:"model,omitempty"`
 
 	// NextBlockLabel Optional pointer to the label of the next block. When omitted, it will default to sequential order. See [[s-4bnl]].
-	NextBlockLabel      *string   `json:"next_block_label,omitempty"`
-	NextLoopOnFailure   *bool     `json:"next_loop_on_failure,omitempty"`
-	ParameterKeys       *[]string `json:"parameter_keys,omitempty"`
+	NextBlockLabel    *string   `json:"next_block_label,omitempty"`
+	NextLoopOnFailure *bool     `json:"next_loop_on_failure,omitempty"`
+	ParameterKeys     *[]string `json:"parameter_keys,omitempty"`
+
+	// RetryDelaySeconds Seconds to wait between tries. A 429 or 503 answer's Retry-After header can lengthen the wait. If it asks for more than 300 seconds, the block fails instead of retrying early.
+	RetryDelaySeconds *int `json:"retry_delay_seconds,omitempty"`
+
+	// RetryNonIdempotent Also retry POST and PATCH requests after a timeout or 5xx answer. The server may already have acted on the first request, so turn this on only when sending it twice is safe.
+	RetryNonIdempotent  *bool     `json:"retry_non_idempotent,omitempty"`
 	SaveResponseAsFile  *bool     `json:"save_response_as_file,omitempty"`
 	SecretResponsePaths *[]string `json:"secret_response_paths,omitempty"`
 	Timeout             *int      `json:"timeout,omitempty"`
