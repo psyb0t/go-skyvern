@@ -2,6 +2,10 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.11.2, 2026-12-12
+
+- Updated the doc comment on `SendEmailBlockYAML.Sender`. `Sender` is required with `custom_smtp_host`. Skyvern Cloud ignores it when `custom_smtp_host` is not set, and connected email transports do not use it.
+
 ## v0.11.1, 2026-12-11
 
 - Added optional `ActionId` (`action_id`), `ActionOrder` (`action_order`) and `ActionType` (`action_type`) fields to `Artifact`. They are set on screenshot artifacts that belong to an action, in the response of the run artifacts endpoint.

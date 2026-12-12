@@ -7776,7 +7776,7 @@ type SendEmailBlockYAML struct {
 	// ReplyToMessageId Gmail message ID to reply to in its original thread; requires send and read permissions.
 	ReplyToMessageId *string `json:"reply_to_message_id,omitempty"`
 
-	// Sender From address. Required for SMTP.
+	// Sender From address. Required with custom_smtp_host. Skyvern Cloud sends mail without custom_smtp_host from its own fixed address and ignores this field. Not used by connected email transports.
 	Sender                         *string         `json:"sender,omitempty"`
 	SmtpHostSecretParameterKey     *string         `json:"smtp_host_secret_parameter_key,omitempty"`
 	SmtpPasswordSecretParameterKey *string         `json:"smtp_password_secret_parameter_key,omitempty"`
