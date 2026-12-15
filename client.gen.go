@@ -2269,6 +2269,24 @@ func (e PrintPageBlockYAMLBlockType) Valid() bool {
 	}
 }
 
+// Defines values for PrintPageCaptureFormat.
+const (
+	PrintPageCaptureFormatPdf PrintPageCaptureFormat = "pdf"
+	PrintPageCaptureFormatPng PrintPageCaptureFormat = "png"
+)
+
+// Valid indicates whether the value is a known member of the PrintPageCaptureFormat enum.
+func (e PrintPageCaptureFormat) Valid() bool {
+	switch e {
+	case PrintPageCaptureFormatPdf:
+		return true
+	case PrintPageCaptureFormatPng:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PromptActionType.
 const (
 	PromptActionTypePrompt PromptActionType = "prompt"
@@ -5424,25 +5442,30 @@ type EmailInboxBlock struct {
 	IncludeBody                *bool                            `json:"include_body,omitempty"`
 
 	// Label Author-facing identifier for a block; unique within a workflow.
-	Label         string                  `json:"label"`
-	MaxResults    *int                    `json:"max_results,omitempty"`
-	MessageId     *string                 `json:"message_id,omitempty"`
-	Model         *map[string]interface{} `json:"model,omitempty"`
-	NewerThanDays *int                    `json:"newer_than_days,omitempty"`
+	Label          string                  `json:"label"`
+	MaxResults     *int                    `json:"max_results,omitempty"`
+	MaxWaitSeconds *int                    `json:"max_wait_seconds,omitempty"`
+	MessageId      *string                 `json:"message_id,omitempty"`
+	Model          *map[string]interface{} `json:"model,omitempty"`
+	NewerThanDays  *int                    `json:"newer_than_days,omitempty"`
 
 	// NextBlockLabel Optional pointer to the next block label when constructing a DAG. Defaults to sequential order when omitted.
 	NextBlockLabel    *string `json:"next_block_label,omitempty"`
 	NextLoopOnFailure *bool   `json:"next_loop_on_failure,omitempty"`
 
 	// OrganizeAction One change an Email Inbox block applies to every email it matched.
-	OrganizeAction  *EmailOrganizeAction               `json:"organize_action,omitempty"`
-	OrganizeLabel   *string                            `json:"organize_label,omitempty"`
-	OutputParameter OutputParameter                    `json:"output_parameter"`
-	Parameters      *[]EmailInboxBlock_Parameters_Item `json:"parameters,omitempty"`
-	Prompt          *string                            `json:"prompt,omitempty"`
-	Sender          *string                            `json:"sender,omitempty"`
-	Subject         *string                            `json:"subject,omitempty"`
-	TriggerEmail    *bool                              `json:"trigger_email,omitempty"`
+	OrganizeAction        *EmailOrganizeAction               `json:"organize_action,omitempty"`
+	OrganizeLabel         *string                            `json:"organize_label,omitempty"`
+	OutputParameter       OutputParameter                    `json:"output_parameter"`
+	Parameters            *[]EmailInboxBlock_Parameters_Item `json:"parameters,omitempty"`
+	Prompt                *string                            `json:"prompt,omitempty"`
+	ReceivedAfter         *string                            `json:"received_after,omitempty"`
+	ReceivedSinceRunStart *bool                              `json:"received_since_run_start,omitempty"`
+	Sender                *string                            `json:"sender,omitempty"`
+	SkipLabel             *string                            `json:"skip_label,omitempty"`
+	Subject               *string                            `json:"subject,omitempty"`
+	TriggerEmail          *bool                              `json:"trigger_email,omitempty"`
+	UnreadOnly            *bool                              `json:"unread_only,omitempty"`
 }
 
 // EmailInboxBlockBlockType defines model for EmailInboxBlock.BlockType.
@@ -5478,6 +5501,9 @@ type EmailInboxBlockYAML struct {
 	Label      string `json:"label"`
 	MaxResults *int   `json:"max_results,omitempty"`
 
+	// MaxWaitSeconds Wait up to this many seconds for a matching email, checking every 15 seconds; the step fails if none arrives. Without it, finding no email is a success. A wait adds no time bound of its own, so pair it with received_since_run_start or received_after to skip older mail.
+	MaxWaitSeconds *int `json:"max_wait_seconds,omitempty"`
+
 	// MessageId Read one email by ID. With a Gmail trigger, `{{ email.id }}` is the email that started the run.
 	MessageId     *string                 `json:"message_id,omitempty"`
 	Model         *map[string]interface{} `json:"model,omitempty"`
@@ -5494,11 +5520,23 @@ type EmailInboxBlockYAML struct {
 	OrganizeLabel *string   `json:"organize_label,omitempty"`
 	ParameterKeys *[]string `json:"parameter_keys,omitempty"`
 	Prompt        *string   `json:"prompt,omitempty"`
-	Sender        *string   `json:"sender,omitempty"`
-	Subject       *string   `json:"subject,omitempty"`
+
+	// ReceivedAfter Read only emails received at or after this time, in ISO 8601 such as 2026-12-07T09:00:00-08:00. A time with no offset is UTC. With received_since_run_start too, the later time wins.
+	ReceivedAfter *string `json:"received_after,omitempty"`
+
+	// ReceivedSinceRunStart Read only emails received after this run started.
+	ReceivedSinceRunStart *bool   `json:"received_since_run_start,omitempty"`
+	Sender                *string `json:"sender,omitempty"`
+
+	// SkipLabel Skip emails that carry this Gmail label (name or ID) or Outlook category, in any case. With a skip label, Gmail checks the newest 100 emails and Outlook the newest 10 times max_results (at most 250), so add a time bound for a folder with a backlog. On a schedule, a Gmail organize step that adds this label skips what the last run handled, where the account is allowed to organize email; elsewhere only mail a person or a mail rule labelled is skipped.
+	SkipLabel *string `json:"skip_label,omitempty"`
+	Subject   *string `json:"subject,omitempty"`
 
 	// TriggerEmail Change only the email that started this run. Use on organize steps when the workflow's Gmail trigger uses the same account, and leave sender, subject and newer_than_days empty.
 	TriggerEmail *bool `json:"trigger_email,omitempty"`
+
+	// UnreadOnly Read only unread emails. On a schedule, a Gmail organize step that marks email read skips what the last run handled; only Gmail accounts allowed to organize email can do that, so other Gmail accounts, and Outlook, skip only mail a person or a mail rule read.
+	UnreadOnly *bool `json:"unread_only,omitempty"`
 }
 
 // EmailInboxBlockYAMLBlockType defines model for EmailInboxBlockYAML.BlockType.
@@ -5700,8 +5738,11 @@ type FileDownloadBlock struct {
 	AwsAccessKeyId               *string                     `json:"aws_access_key_id,omitempty"`
 	AwsSecretAccessKey           *string                     `json:"aws_secret_access_key,omitempty"`
 	AzureBlobContainerName       *string                     `json:"azure_blob_container_name,omitempty"`
+	AzureClientId                *string                     `json:"azure_client_id,omitempty"`
+	AzureClientSecret            *string                     `json:"azure_client_secret,omitempty"`
 	AzureStorageAccountKey       *string                     `json:"azure_storage_account_key,omitempty"`
 	AzureStorageAccountName      *string                     `json:"azure_storage_account_name,omitempty"`
+	AzureTenantId                *string                     `json:"azure_tenant_id,omitempty"`
 	BlockType                    *FileDownloadBlockBlockType `json:"block_type,omitempty"`
 	CompleteCriterion            *string                     `json:"complete_criterion,omitempty"`
 	CompleteCriterionIsUntrusted *bool                       `json:"complete_criterion_is_untrusted,omitempty"`
@@ -5789,8 +5830,11 @@ type FileDownloadBlockYAML struct {
 	AwsAccessKeyId          *string                         `json:"aws_access_key_id,omitempty"`
 	AwsSecretAccessKey      *string                         `json:"aws_secret_access_key,omitempty"`
 	AzureBlobContainerName  *string                         `json:"azure_blob_container_name,omitempty"`
+	AzureClientId           *string                         `json:"azure_client_id,omitempty"`
+	AzureClientSecret       *string                         `json:"azure_client_secret,omitempty"`
 	AzureStorageAccountKey  *string                         `json:"azure_storage_account_key,omitempty"`
 	AzureStorageAccountName *string                         `json:"azure_storage_account_name,omitempty"`
+	AzureTenantId           *string                         `json:"azure_tenant_id,omitempty"`
 	BlockType               *FileDownloadBlockYAMLBlockType `json:"block_type,omitempty"`
 	ContinueOnEmpty         *bool                           `json:"continue_on_empty,omitempty"`
 	ContinueOnFailure       *bool                           `json:"continue_on_failure,omitempty"`
@@ -5956,8 +6000,11 @@ type FileUploadBlock struct {
 	AwsAccessKeyId          *string                   `json:"aws_access_key_id,omitempty"`
 	AwsSecretAccessKey      *string                   `json:"aws_secret_access_key,omitempty"`
 	AzureBlobContainerName  *string                   `json:"azure_blob_container_name,omitempty"`
+	AzureClientId           *string                   `json:"azure_client_id,omitempty"`
+	AzureClientSecret       *string                   `json:"azure_client_secret,omitempty"`
 	AzureStorageAccountKey  *string                   `json:"azure_storage_account_key,omitempty"`
 	AzureStorageAccountName *string                   `json:"azure_storage_account_name,omitempty"`
+	AzureTenantId           *string                   `json:"azure_tenant_id,omitempty"`
 	BlockType               *FileUploadBlockBlockType `json:"block_type,omitempty"`
 
 	// ContinueOnEmpty When the run download directory has no files, allow the empty upload only after confirming no registered, browser-session, or alternate candidate downloads exist (False, default). Set True to always allow an empty upload.
@@ -6003,9 +6050,12 @@ type FileUploadBlockYAML struct {
 	AwsAccessKeyId             *string                       `json:"aws_access_key_id,omitempty"`
 	AwsSecretAccessKey         *string                       `json:"aws_secret_access_key,omitempty"`
 	AzureBlobContainerName     *string                       `json:"azure_blob_container_name,omitempty"`
+	AzureClientId              *string                       `json:"azure_client_id,omitempty"`
+	AzureClientSecret          *string                       `json:"azure_client_secret,omitempty"`
 	AzureFolderPath            *string                       `json:"azure_folder_path,omitempty"`
 	AzureStorageAccountKey     *string                       `json:"azure_storage_account_key,omitempty"`
 	AzureStorageAccountName    *string                       `json:"azure_storage_account_name,omitempty"`
+	AzureTenantId              *string                       `json:"azure_tenant_id,omitempty"`
 	BlockType                  *FileUploadBlockYAMLBlockType `json:"block_type,omitempty"`
 	ContinueOnFailure          *bool                         `json:"continue_on_failure,omitempty"`
 	EndpointUrl                *string                       `json:"endpoint_url,omitempty"`
@@ -7358,6 +7408,7 @@ type PowerBIQueryBlockYAMLCredentialSource string
 // PrintPageBlock defines model for PrintPageBlock.
 type PrintPageBlock struct {
 	BlockType                  *PrintPageBlockBlockType `json:"block_type,omitempty"`
+	CaptureFormat              *PrintPageCaptureFormat  `json:"capture_format,omitempty"`
 	ContinueOnFailure          *bool                    `json:"continue_on_failure,omitempty"`
 	CustomFilename             *string                  `json:"custom_filename,omitempty"`
 	DisableCache               *bool                    `json:"disable_cache,omitempty"`
@@ -7389,6 +7440,7 @@ type PrintPageBlock_Parameters_Item struct {
 // PrintPageBlockYAML defines model for PrintPageBlockYAML.
 type PrintPageBlockYAML struct {
 	BlockType                  *PrintPageBlockYAMLBlockType `json:"block_type,omitempty"`
+	CaptureFormat              *PrintPageCaptureFormat      `json:"capture_format,omitempty"`
 	ContinueOnFailure          *bool                        `json:"continue_on_failure,omitempty"`
 	CustomFilename             *string                      `json:"custom_filename,omitempty"`
 	Format                     *PDFFormat                   `json:"format,omitempty"`
@@ -7409,6 +7461,9 @@ type PrintPageBlockYAML struct {
 
 // PrintPageBlockYAMLBlockType defines model for PrintPageBlockYAML.BlockType.
 type PrintPageBlockYAMLBlockType string
+
+// PrintPageCaptureFormat defines model for PrintPageCaptureFormat.
+type PrintPageCaptureFormat string
 
 // PromptAction Prompt action parameters.
 type PromptAction struct {
@@ -7756,13 +7811,15 @@ type SendEmailBlockYAML struct {
 	CredentialId *string `json:"credential_id,omitempty"`
 
 	// CredentialSource 'nango' sends from the connected account named by connection_id instead of credential_id.
-	CredentialSource           *SendEmailBlockYAMLCredentialSource `json:"credential_source,omitempty"`
-	CustomSmtpHost             *string                             `json:"custom_smtp_host,omitempty"`
-	CustomSmtpPassword         *string                             `json:"custom_smtp_password,omitempty"`
-	CustomSmtpPort             *int                                `json:"custom_smtp_port,omitempty"`
-	CustomSmtpUsername         *string                             `json:"custom_smtp_username,omitempty"`
-	FileAttachments            *[]string                           `json:"file_attachments,omitempty"`
-	IgnoreWorkflowSystemPrompt *bool                               `json:"ignore_workflow_system_prompt,omitempty"`
+	CredentialSource   *SendEmailBlockYAMLCredentialSource `json:"credential_source,omitempty"`
+	CustomSmtpHost     *string                             `json:"custom_smtp_host,omitempty"`
+	CustomSmtpPassword *string                             `json:"custom_smtp_password,omitempty"`
+	CustomSmtpPort     *int                                `json:"custom_smtp_port,omitempty"`
+	CustomSmtpUsername *string                             `json:"custom_smtp_username,omitempty"`
+
+	// FileAttachments Files to attach: a file or folder from this run, an uploaded file id, a file URL, or SKYVERN_DOWNLOAD_DIRECTORY for every file this run downloaded.
+	FileAttachments            *[]string `json:"file_attachments,omitempty"`
+	IgnoreWorkflowSystemPrompt *bool     `json:"ignore_workflow_system_prompt,omitempty"`
 
 	// Label Author-facing identifier; must be unique per workflow.
 	Label string                  `json:"label"`

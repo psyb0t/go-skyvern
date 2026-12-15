@@ -2,6 +2,13 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.11.3, 2026-12-15
+
+- Added optional `MaxWaitSeconds`, `ReceivedAfter`, `ReceivedSinceRunStart`, `SkipLabel` and `UnreadOnly` fields (`max_wait_seconds`, `received_after`, `received_since_run_start`, `skip_label`, `unread_only`) to `EmailInboxBlock` and `EmailInboxBlockYAML`. They make the block wait for a matching email and filter by time, label and read state.
+- Added optional `AzureClientId`, `AzureClientSecret` and `AzureTenantId` fields (`azure_client_id`, `azure_client_secret`, `azure_tenant_id`) to `FileDownloadBlock`, `FileDownloadBlockYAML`, `FileUploadBlock` and `FileUploadBlockYAML`.
+- Added the `PrintPageCaptureFormat` type with constants `PrintPageCaptureFormatPdf` and `PrintPageCaptureFormatPng`, and an optional `CaptureFormat` field (`capture_format`) on `PrintPageBlock` and `PrintPageBlockYAML`.
+- Added a doc comment to `SendEmailBlockYAML.FileAttachments`.
+
 ## v0.11.2, 2026-12-12
 
 - Updated the doc comment on `SendEmailBlockYAML.Sender`. `Sender` is required with `custom_smtp_host`. Skyvern Cloud ignores it when `custom_smtp_host` is not set, and connected email transports do not use it.
