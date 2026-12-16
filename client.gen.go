@@ -4386,17 +4386,12 @@ type BrowserSessionResponse struct {
 	// Example: created
 	Status *string `json:"status,omitempty"`
 
-	// StreamTransport Live-view transport for this session: "vnc" or "cdp". Resolved on the single-session fetch only; null elsewhere.
-	//
-	// Example: vnc
-	StreamTransport *string `json:"stream_transport,omitempty"`
-
 	// Timeout Timeout in minutes for the session. Timeout is applied after the session is started. Defaults to 60 minutes.
 	//
 	// Example: 60
 	Timeout *int `json:"timeout,omitempty"`
 
-	// VncStreamingSupported Whether the browser session supports VNC streaming
+	// VncStreamingSupported Whether the browser session can serve a live view. Named before live view moved from VNC to CDP screencast; kept for compatibility.
 	VncStreamingSupported *bool `json:"vnc_streaming_supported,omitempty"`
 
 	// Warning Advisory message about how the request was adjusted, if it was. Set when a requested timeout above the maximum was capped at creation, when an extension was granted less than it asked for, or when an extension was accepted but not yet confirmed; null otherwise.
@@ -58044,6 +58039,9 @@ func ParseDeleteWorkflowV1AgentsWorkflowIdDeletePostResponse(rsp *http.Response)
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest HTTPValidationError

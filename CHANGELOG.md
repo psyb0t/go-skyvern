@@ -2,6 +2,12 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.12.0, 2026-12-16
+
+- Removed the `StreamTransport` field (`stream_transport`) from `BrowserSessionResponse`. Code that reads it must change.
+- Updated the doc comment on `BrowserSessionResponse.VncStreamingSupported`. It now says the flag shows whether the session can serve a live view, and that the name is kept for compatibility.
+- `ParseDeleteWorkflowV1AgentsWorkflowIdDeletePostResponse` now accepts a 404 response without a content type and returns it without a parsed body.
+
 ## v0.11.3, 2026-12-15
 
 - Added optional `MaxWaitSeconds`, `ReceivedAfter`, `ReceivedSinceRunStart`, `SkipLabel` and `UnreadOnly` fields (`max_wait_seconds`, `received_after`, `received_since_run_start`, `skip_label`, `unread_only`) to `EmailInboxBlock` and `EmailInboxBlockYAML`. They make the block wait for a matching email and filter by time, label and read state.
