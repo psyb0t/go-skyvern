@@ -2,6 +2,40 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.12.2, 2026-12-17
+
+- Regenerated the generated code (1 file changed, 55 insertions(+), 842 deletions(-)).
+- `(*Client).CreateScriptV1ScriptsPost`: removed.
+- `(*Client).CreateScriptV1ScriptsPostWithBody`: removed.
+- `(*Client).DeployScriptV1ScriptsScriptIdDeployPost`: removed.
+- `(*Client).DeployScriptV1ScriptsScriptIdDeployPostWithBody`: removed.
+- `(*Client).RunScriptV1ScriptsScriptIdRunPost`: removed.
+- `(*ClientWithResponses).CreateScriptV1ScriptsPostWithBodyWithResponse`: removed.
+- `(*ClientWithResponses).CreateScriptV1ScriptsPostWithResponse`: removed.
+- `(*ClientWithResponses).DeployScriptV1ScriptsScriptIdDeployPostWithBodyWithResponse`: removed.
+- `(*ClientWithResponses).DeployScriptV1ScriptsScriptIdDeployPostWithResponse`: removed.
+- `(*ClientWithResponses).RunScriptV1ScriptsScriptIdRunPostWithResponse`: removed.
+- `ClientInterface.CreateScriptV1ScriptsPost, method set of *ClientWithResponses`: removed.
+- `ClientInterface.CreateScriptV1ScriptsPost`: removed.
+- `ClientInterface.CreateScriptV1ScriptsPostWithBody, method set of *ClientWithResponses`: removed.
+- `ClientInterface.CreateScriptV1ScriptsPostWithBody`: removed.
+- `ClientInterface.DeployScriptV1ScriptsScriptIdDeployPost, method set of *ClientWithResponses`: removed.
+- `ClientInterface.DeployScriptV1ScriptsScriptIdDeployPost`: removed.
+- `ClientInterface.DeployScriptV1ScriptsScriptIdDeployPostWithBody, method set of *ClientWithResponses`: removed.
+- `ClientInterface.DeployScriptV1ScriptsScriptIdDeployPostWithBody`: removed.
+- `ClientInterface.RunScriptV1ScriptsScriptIdRunPost, method set of *ClientWithResponses`: removed.
+- `ClientInterface.RunScriptV1ScriptsScriptIdRunPost`: removed.
+- `ClientWithResponsesInterface.CreateScriptV1ScriptsPostWithBodyWithResponse`: removed.
+- `ClientWithResponsesInterface.CreateScriptV1ScriptsPostWithResponse`: removed.
+- `ClientWithResponsesInterface.DeployScriptV1ScriptsScriptIdDeployPostWithBodyWithResponse`: removed.
+- `ClientWithResponsesInterface.DeployScriptV1ScriptsScriptIdDeployPostWithResponse`: removed.
+- `ClientWithResponsesInterface.RunScriptV1ScriptsScriptIdRunPostWithResponse`: removed.
+- `CreateScriptRequest`: removed.
+- `CreateScriptResponse`: removed.
+- `CreateScriptV1ScriptsPostJSONRequestBody`: removed.
+- `CreateScriptV1ScriptsPostParams`: removed.
+- `CreateScriptV1ScriptsPostResponse`: removed.
+
 ## v0.12.1, 2026-12-17
 
 - Regenerated the generated code (1 file changed, 8 insertions(+), 3 deletions(-)).

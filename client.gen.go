@@ -1411,24 +1411,6 @@ func (e FileDownloadTarget) Valid() bool {
 	}
 }
 
-// Defines values for FileEncoding.
-const (
-	FileEncodingBase64 FileEncoding = "base64"
-	FileEncodingUtf8   FileEncoding = "utf-8"
-)
-
-// Valid indicates whether the value is a known member of the FileEncoding enum.
-func (e FileEncoding) Valid() bool {
-	switch e {
-	case FileEncodingBase64:
-		return true
-	case FileEncodingUtf8:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for FileParserBlockBlockType.
 const (
 	FileParserBlockBlockTypeFileUrlParser FileParserBlockBlockType = "file_url_parser"
@@ -4986,45 +4968,6 @@ type CreateCredentialRequest_ProxyLocation struct {
 	union json.RawMessage
 }
 
-// CreateScriptRequest defines model for CreateScriptRequest.
-type CreateScriptRequest struct {
-	// Files Array of files to include in the script
-	//
-	// Example: {"content":"cHJpbnQoIkhlbGxvLCBXb3JsZCEiKQ==","encoding":"base64","mime_type":"text/x-python","path":"main.py"}
-	Files *[]ScriptFileCreate `json:"files,omitempty"`
-
-	// RunId Associated run ID
-	RunId *string `json:"run_id,omitempty"`
-
-	// WorkflowId Associated workflow ID
-	WorkflowId *string `json:"workflow_id,omitempty"`
-}
-
-// CreateScriptResponse defines model for CreateScriptResponse.
-type CreateScriptResponse struct {
-	// CreatedAt Timestamp when the script was created
-	CreatedAt time.Time `json:"created_at"`
-
-	// FileCount Total number of files in the script
-	FileCount int `json:"file_count"`
-
-	// FileTree Hierarchical file tree structure
-	FileTree map[string]FileNode `json:"file_tree"`
-
-	// RunId ID of the workflow run or task run that generated this script
-	RunId *string `json:"run_id,omitempty"`
-
-	// ScriptId Unique script identifier
-	//
-	// Example: s_abc123
-	ScriptId string `json:"script_id"`
-
-	// Version Script version number
-	//
-	// Example: 1
-	Version int `json:"version"`
-}
-
 // CreateTwilioCredentialRequest defines model for CreateTwilioCredentialRequest.
 type CreateTwilioCredentialRequest struct {
 	Credential TwilioCredential `json:"credential"`
@@ -5313,14 +5256,6 @@ type DeleteScheduleResponse struct {
 	Ok bool `json:"ok"`
 }
 
-// DeployScriptRequest Request model for deploying a script with updated files.
-type DeployScriptRequest struct {
-	// Files Array of files to include in the script
-	//
-	// Example: {"content":"cHJpbnQoIkhlbGxvLCBXb3JsZCEiKQ==","encoding":"base64","mime_type":"text/x-python","path":"src/main.py"}
-	Files []ScriptFileCreate `json:"files"`
-}
-
 // DisablePhoneNumberRequest defines model for DisablePhoneNumberRequest.
 type DisablePhoneNumberRequest struct {
 	PhoneNumberId string `json:"phone_number_id"`
@@ -5457,7 +5392,9 @@ type EmailInboxBlock struct {
 	ReceivedAfter         *string                            `json:"received_after,omitempty"`
 	ReceivedSinceRunStart *bool                              `json:"received_since_run_start,omitempty"`
 	Sender                *string                            `json:"sender,omitempty"`
+	SkipKnownSenders      *bool                              `json:"skip_known_senders,omitempty"`
 	SkipLabel             *string                            `json:"skip_label,omitempty"`
+	SkipSenders           *[]string                          `json:"skip_senders,omitempty"`
 	Subject               *string                            `json:"subject,omitempty"`
 	TriggerEmail          *bool                              `json:"trigger_email,omitempty"`
 	UnreadOnly            *bool                              `json:"unread_only,omitempty"`
@@ -5523,9 +5460,15 @@ type EmailInboxBlockYAML struct {
 	ReceivedSinceRunStart *bool   `json:"received_since_run_start,omitempty"`
 	Sender                *string `json:"sender,omitempty"`
 
+	// SkipKnownSenders Never change an email from the account's own company domain, from someone this Gmail account has written to, in a conversation it has written in, or with no sender address. Only for organize steps on a Gmail account connected on the Integrations page.
+	SkipKnownSenders *bool `json:"skip_known_senders,omitempty"`
+
 	// SkipLabel Skip emails that carry this Gmail label (name or ID) or Outlook category, in any case. With a skip label, Gmail checks the newest 100 emails and Outlook the newest 10 times max_results (at most 250), so add a time bound for a folder with a backlog. On a schedule, a Gmail organize step that adds this label skips what the last run handled, where the account is allowed to organize email; elsewhere only mail a person or a mail rule labelled is skipped.
 	SkipLabel *string `json:"skip_label,omitempty"`
-	Subject   *string `json:"subject,omitempty"`
+
+	// SkipSenders Never change an email from these addresses or domains, such as ana@example.com or example.com. A domain covers its subdomains. Only for organize steps on a Gmail account connected on the Integrations page.
+	SkipSenders *[]string `json:"skip_senders,omitempty"`
+	Subject     *string   `json:"subject,omitempty"`
 
 	// TriggerEmail Change only the email that started this run. Use on organize steps when the workflow's Gmail trigger uses the same account, and leave sender, subject and newer_than_days empty.
 	TriggerEmail *bool `json:"trigger_email,omitempty"`
@@ -5885,9 +5828,6 @@ type FileDownloadBlockYAMLBlockType string
 // FileDownloadTarget defines model for FileDownloadTarget.
 type FileDownloadTarget string
 
-// FileEncoding Supported file content encodings.
-type FileEncoding string
-
 // FileInfo Information about a downloaded file, including URL and checksum.
 type FileInfo struct {
 	// ArtifactId Artifact row id for refresh-on-read
@@ -5907,27 +5847,6 @@ type FileInfo struct {
 
 	// Url URL to access the file
 	Url string `json:"url"`
-}
-
-// FileNode Model representing a file or directory in the file tree.
-type FileNode struct {
-	// Children Child nodes for directories
-	Children *map[string]FileNode `json:"children,omitempty"`
-
-	// ContentHash SHA256 hash of file content
-	ContentHash *string `json:"content_hash,omitempty"`
-
-	// CreatedAt Timestamp when the file was created
-	CreatedAt time.Time `json:"created_at"`
-
-	// MimeType MIME type of the file
-	MimeType *string `json:"mime_type,omitempty"`
-
-	// Size File size in bytes
-	Size *int `json:"size,omitempty"`
-
-	// Type Type of node: 'file' or 'directory'
-	Type string `json:"type"`
 }
 
 // FileParserBlock defines model for FileParserBlock.
@@ -7660,23 +7579,6 @@ type Script struct {
 
 	// Version Version number of the script
 	Version int `json:"version"`
-}
-
-// ScriptFileCreate Model representing a file in a script.
-type ScriptFileCreate struct {
-	// Content Base64 encoded file content
-	Content string `json:"content"`
-
-	// Encoding Supported file content encodings.
-	Encoding *FileEncoding `json:"encoding,omitempty"`
-
-	// MimeType MIME type (auto-detected if not provided)
-	MimeType *string `json:"mime_type,omitempty"`
-
-	// Path File path relative to script root
-	//
-	// Example: src/main.py
-	Path string `json:"path"`
 }
 
 // ScriptRunResponse defines model for ScriptRunResponse.
@@ -11691,26 +11593,8 @@ type GetScriptsV1ScriptsGetParams struct {
 	XApiKey *string `json:"x-api-key,omitempty"`
 }
 
-// CreateScriptV1ScriptsPostParams defines parameters for CreateScriptV1ScriptsPost.
-type CreateScriptV1ScriptsPostParams struct {
-	// XApiKey Skyvern API key for authentication. API key can be found at https://app.skyvern.com/settings.
-	XApiKey *string `json:"x-api-key,omitempty"`
-}
-
 // GetScriptV1ScriptsScriptIdGetParams defines parameters for GetScriptV1ScriptsScriptIdGet.
 type GetScriptV1ScriptsScriptIdGetParams struct {
-	// XApiKey Skyvern API key for authentication. API key can be found at https://app.skyvern.com/settings.
-	XApiKey *string `json:"x-api-key,omitempty"`
-}
-
-// DeployScriptV1ScriptsScriptIdDeployPostParams defines parameters for DeployScriptV1ScriptsScriptIdDeployPost.
-type DeployScriptV1ScriptsScriptIdDeployPostParams struct {
-	// XApiKey Skyvern API key for authentication. API key can be found at https://app.skyvern.com/settings.
-	XApiKey *string `json:"x-api-key,omitempty"`
-}
-
-// RunScriptV1ScriptsScriptIdRunPostParams defines parameters for RunScriptV1ScriptsScriptIdRunPost.
-type RunScriptV1ScriptsScriptIdRunPostParams struct {
 	// XApiKey Skyvern API key for authentication. API key can be found at https://app.skyvern.com/settings.
 	XApiKey *string `json:"x-api-key,omitempty"`
 }
@@ -11917,12 +11801,6 @@ type RetryRunWebhookV1RunsRunIdRetryWebhookPostJSONRequestBody = RetryRunWebhook
 
 // ApplyRunTagsV1RunsWorkflowRunIdTagsPostJSONRequestBody defines body for ApplyRunTagsV1RunsWorkflowRunIdTagsPost for application/json ContentType.
 type ApplyRunTagsV1RunsWorkflowRunIdTagsPostJSONRequestBody = TagApplyRequest
-
-// CreateScriptV1ScriptsPostJSONRequestBody defines body for CreateScriptV1ScriptsPost for application/json ContentType.
-type CreateScriptV1ScriptsPostJSONRequestBody = CreateScriptRequest
-
-// DeployScriptV1ScriptsScriptIdDeployPostJSONRequestBody defines body for DeployScriptV1ScriptsScriptIdDeployPost for application/json ContentType.
-type DeployScriptV1ScriptsScriptIdDeployPostJSONRequestBody = DeployScriptRequest
 
 // RunSdkActionV1SdkRunActionPostJSONRequestBody defines body for RunSdkActionV1SdkRunActionPost for application/json ContentType.
 type RunSdkActionV1SdkRunActionPostJSONRequestBody = RunSdkActionRequest
@@ -39245,55 +39123,12 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/scripts (the `GetScriptsV1ScriptsGet` operationId).
 	GetScriptsV1ScriptsGet(ctx context.Context, params *GetScriptsV1ScriptsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateScriptV1ScriptsPostWithBody Create script
-	//
-	// Create a new script with optional files and metadata.
-	//
-	// Takes any type of body and a specified content type.
-	//
-	// Corresponds with POST /v1/scripts (the `CreateScriptV1ScriptsPost` operationId).
-	CreateScriptV1ScriptsPostWithBody(ctx context.Context, params *CreateScriptV1ScriptsPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// CreateScriptV1ScriptsPost Create script
-	//
-	// Create a new script with optional files and metadata.
-	//
-	// Takes a body of the `application/json` content type.
-	//
-	// Corresponds with POST /v1/scripts (the `CreateScriptV1ScriptsPost` operationId).
-	CreateScriptV1ScriptsPost(ctx context.Context, params *CreateScriptV1ScriptsPostParams, body CreateScriptV1ScriptsPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// GetScriptV1ScriptsScriptIdGet Get script by ID
 	//
 	// Retrieves a specific script by its ID.
 	//
 	// Corresponds with GET /v1/scripts/{script_id} (the `GetScriptV1ScriptsScriptIdGet` operationId).
 	GetScriptV1ScriptsScriptIdGet(ctx context.Context, scriptId string, params *GetScriptV1ScriptsScriptIdGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// DeployScriptV1ScriptsScriptIdDeployPostWithBody Deploy script
-	//
-	// Deploy a script with updated files, creating a new version
-	//
-	// Takes any type of body and a specified content type.
-	//
-	// Corresponds with POST /v1/scripts/{script_id}/deploy (the `DeployScriptV1ScriptsScriptIdDeployPost` operationId).
-	DeployScriptV1ScriptsScriptIdDeployPostWithBody(ctx context.Context, scriptId string, params *DeployScriptV1ScriptsScriptIdDeployPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// DeployScriptV1ScriptsScriptIdDeployPost Deploy script
-	//
-	// Deploy a script with updated files, creating a new version
-	//
-	// Takes a body of the `application/json` content type.
-	//
-	// Corresponds with POST /v1/scripts/{script_id}/deploy (the `DeployScriptV1ScriptsScriptIdDeployPost` operationId).
-	DeployScriptV1ScriptsScriptIdDeployPost(ctx context.Context, scriptId string, params *DeployScriptV1ScriptsScriptIdDeployPostParams, body DeployScriptV1ScriptsScriptIdDeployPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// RunScriptV1ScriptsScriptIdRunPost Run script
-	//
-	// Run a script.
-	//
-	// Corresponds with POST /v1/scripts/{script_id}/run (the `RunScriptV1ScriptsScriptIdRunPost` operationId).
-	RunScriptV1ScriptsScriptIdRunPost(ctx context.Context, scriptId string, params *RunScriptV1ScriptsScriptIdRunPostParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RunSdkActionV1SdkRunActionPostWithBody Run an SDK action
 	//
@@ -41680,44 +41515,6 @@ func (c *Client) GetScriptsV1ScriptsGet(ctx context.Context, params *GetScriptsV
 	return c.Client.Do(req)
 }
 
-// CreateScriptV1ScriptsPostWithBody Create script
-//
-// Create a new script with optional files and metadata.
-//
-// Takes any type of body and a specified content type.
-//
-// Corresponds with POST /v1/scripts (the `CreateScriptV1ScriptsPost` operationId).
-func (c *Client) CreateScriptV1ScriptsPostWithBody(ctx context.Context, params *CreateScriptV1ScriptsPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateScriptV1ScriptsPostRequestWithBody(c.Server, params, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// CreateScriptV1ScriptsPost Create script
-//
-// Create a new script with optional files and metadata.
-//
-// Takes a body of the `application/json` content type.
-//
-// Corresponds with POST /v1/scripts (the `CreateScriptV1ScriptsPost` operationId).
-func (c *Client) CreateScriptV1ScriptsPost(ctx context.Context, params *CreateScriptV1ScriptsPostParams, body CreateScriptV1ScriptsPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateScriptV1ScriptsPostRequest(c.Server, params, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
 // GetScriptV1ScriptsScriptIdGet Get script by ID
 //
 // Retrieves a specific script by its ID.
@@ -41725,61 +41522,6 @@ func (c *Client) CreateScriptV1ScriptsPost(ctx context.Context, params *CreateSc
 // Corresponds with GET /v1/scripts/{script_id} (the `GetScriptV1ScriptsScriptIdGet` operationId).
 func (c *Client) GetScriptV1ScriptsScriptIdGet(ctx context.Context, scriptId string, params *GetScriptV1ScriptsScriptIdGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetScriptV1ScriptsScriptIdGetRequest(c.Server, scriptId, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// DeployScriptV1ScriptsScriptIdDeployPostWithBody Deploy script
-//
-// # Deploy a script with updated files, creating a new version
-//
-// Takes any type of body and a specified content type.
-//
-// Corresponds with POST /v1/scripts/{script_id}/deploy (the `DeployScriptV1ScriptsScriptIdDeployPost` operationId).
-func (c *Client) DeployScriptV1ScriptsScriptIdDeployPostWithBody(ctx context.Context, scriptId string, params *DeployScriptV1ScriptsScriptIdDeployPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeployScriptV1ScriptsScriptIdDeployPostRequestWithBody(c.Server, scriptId, params, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// DeployScriptV1ScriptsScriptIdDeployPost Deploy script
-//
-// # Deploy a script with updated files, creating a new version
-//
-// Takes a body of the `application/json` content type.
-//
-// Corresponds with POST /v1/scripts/{script_id}/deploy (the `DeployScriptV1ScriptsScriptIdDeployPost` operationId).
-func (c *Client) DeployScriptV1ScriptsScriptIdDeployPost(ctx context.Context, scriptId string, params *DeployScriptV1ScriptsScriptIdDeployPostParams, body DeployScriptV1ScriptsScriptIdDeployPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeployScriptV1ScriptsScriptIdDeployPostRequest(c.Server, scriptId, params, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// RunScriptV1ScriptsScriptIdRunPost Run script
-//
-// Run a script.
-//
-// Corresponds with POST /v1/scripts/{script_id}/run (the `RunScriptV1ScriptsScriptIdRunPost` operationId).
-func (c *Client) RunScriptV1ScriptsScriptIdRunPost(ctx context.Context, scriptId string, params *RunScriptV1ScriptsScriptIdRunPostParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewRunScriptV1ScriptsScriptIdRunPostRequest(c.Server, scriptId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -48001,61 +47743,6 @@ func NewGetScriptsV1ScriptsGetRequest(server string, params *GetScriptsV1Scripts
 	return req, nil
 }
 
-// NewCreateScriptV1ScriptsPostRequest calls the generic CreateScriptV1ScriptsPost builder with application/json body
-func NewCreateScriptV1ScriptsPostRequest(server string, params *CreateScriptV1ScriptsPostParams, body CreateScriptV1ScriptsPostJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewCreateScriptV1ScriptsPostRequestWithBody(server, params, "application/json", bodyReader)
-}
-
-// NewCreateScriptV1ScriptsPostRequestWithBody constructs an http.Request for the CreateScriptV1ScriptsPost method, with any body, and a specified content type
-func NewCreateScriptV1ScriptsPostRequestWithBody(server string, params *CreateScriptV1ScriptsPostParams, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/scripts")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	if params != nil {
-
-		if params.XApiKey != nil {
-			var headerParam0 string
-
-			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "x-api-key", *params.XApiKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-			if err != nil {
-				return nil, err
-			}
-
-			req.Header.Set("x-api-key", headerParam0)
-		}
-
-	}
-
-	return req, nil
-}
-
 // NewGetScriptV1ScriptsScriptIdGetRequest constructs an http.Request for the GetScriptV1ScriptsScriptIdGet method
 func NewGetScriptV1ScriptsScriptIdGetRequest(server string, scriptId string, params *GetScriptV1ScriptsScriptIdGetParams) (*http.Request, error) {
 	var err error
@@ -48083,117 +47770,6 @@ func NewGetScriptV1ScriptsScriptIdGetRequest(server string, scriptId string, par
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-
-		if params.XApiKey != nil {
-			var headerParam0 string
-
-			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "x-api-key", *params.XApiKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-			if err != nil {
-				return nil, err
-			}
-
-			req.Header.Set("x-api-key", headerParam0)
-		}
-
-	}
-
-	return req, nil
-}
-
-// NewDeployScriptV1ScriptsScriptIdDeployPostRequest calls the generic DeployScriptV1ScriptsScriptIdDeployPost builder with application/json body
-func NewDeployScriptV1ScriptsScriptIdDeployPostRequest(server string, scriptId string, params *DeployScriptV1ScriptsScriptIdDeployPostParams, body DeployScriptV1ScriptsScriptIdDeployPostJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewDeployScriptV1ScriptsScriptIdDeployPostRequestWithBody(server, scriptId, params, "application/json", bodyReader)
-}
-
-// NewDeployScriptV1ScriptsScriptIdDeployPostRequestWithBody constructs an http.Request for the DeployScriptV1ScriptsScriptIdDeployPost method, with any body, and a specified content type
-func NewDeployScriptV1ScriptsScriptIdDeployPostRequestWithBody(server string, scriptId string, params *DeployScriptV1ScriptsScriptIdDeployPostParams, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "script_id", scriptId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/scripts/%s/deploy", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	if params != nil {
-
-		if params.XApiKey != nil {
-			var headerParam0 string
-
-			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "x-api-key", *params.XApiKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-			if err != nil {
-				return nil, err
-			}
-
-			req.Header.Set("x-api-key", headerParam0)
-		}
-
-	}
-
-	return req, nil
-}
-
-// NewRunScriptV1ScriptsScriptIdRunPostRequest constructs an http.Request for the RunScriptV1ScriptsScriptIdRunPost method
-func NewRunScriptV1ScriptsScriptIdRunPostRequest(server string, scriptId string, params *RunScriptV1ScriptsScriptIdRunPostParams) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "script_id", scriptId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/scripts/%s/run", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -50299,24 +49875,6 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/scripts (the `GetScriptsV1ScriptsGet` operationId).
 	GetScriptsV1ScriptsGetWithResponse(ctx context.Context, params *GetScriptsV1ScriptsGetParams, reqEditors ...RequestEditorFn) (*GetScriptsV1ScriptsGetResponse, error)
 
-	// CreateScriptV1ScriptsPostWithBodyWithResponse Create script
-	//
-	// Create a new script with optional files and metadata.
-	//
-	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /v1/scripts (the `CreateScriptV1ScriptsPost` operationId).
-	CreateScriptV1ScriptsPostWithBodyWithResponse(ctx context.Context, params *CreateScriptV1ScriptsPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateScriptV1ScriptsPostResponse, error)
-
-	// CreateScriptV1ScriptsPostWithResponse Create script
-	//
-	// Create a new script with optional files and metadata.
-	//
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /v1/scripts (the `CreateScriptV1ScriptsPost` operationId).
-	CreateScriptV1ScriptsPostWithResponse(ctx context.Context, params *CreateScriptV1ScriptsPostParams, body CreateScriptV1ScriptsPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateScriptV1ScriptsPostResponse, error)
-
 	// GetScriptV1ScriptsScriptIdGetWithResponse Get script by ID
 	//
 	// Retrieves a specific script by its ID.
@@ -50325,33 +49883,6 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /v1/scripts/{script_id} (the `GetScriptV1ScriptsScriptIdGet` operationId).
 	GetScriptV1ScriptsScriptIdGetWithResponse(ctx context.Context, scriptId string, params *GetScriptV1ScriptsScriptIdGetParams, reqEditors ...RequestEditorFn) (*GetScriptV1ScriptsScriptIdGetResponse, error)
-
-	// DeployScriptV1ScriptsScriptIdDeployPostWithBodyWithResponse Deploy script
-	//
-	// Deploy a script with updated files, creating a new version
-	//
-	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /v1/scripts/{script_id}/deploy (the `DeployScriptV1ScriptsScriptIdDeployPost` operationId).
-	DeployScriptV1ScriptsScriptIdDeployPostWithBodyWithResponse(ctx context.Context, scriptId string, params *DeployScriptV1ScriptsScriptIdDeployPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeployScriptV1ScriptsScriptIdDeployPostResponse, error)
-
-	// DeployScriptV1ScriptsScriptIdDeployPostWithResponse Deploy script
-	//
-	// Deploy a script with updated files, creating a new version
-	//
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /v1/scripts/{script_id}/deploy (the `DeployScriptV1ScriptsScriptIdDeployPost` operationId).
-	DeployScriptV1ScriptsScriptIdDeployPostWithResponse(ctx context.Context, scriptId string, params *DeployScriptV1ScriptsScriptIdDeployPostParams, body DeployScriptV1ScriptsScriptIdDeployPostJSONRequestBody, reqEditors ...RequestEditorFn) (*DeployScriptV1ScriptsScriptIdDeployPostResponse, error)
-
-	// RunScriptV1ScriptsScriptIdRunPostWithResponse Run script
-	//
-	// Run a script.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /v1/scripts/{script_id}/run (the `RunScriptV1ScriptsScriptIdRunPost` operationId).
-	RunScriptV1ScriptsScriptIdRunPostWithResponse(ctx context.Context, scriptId string, params *RunScriptV1ScriptsScriptIdRunPostParams, reqEditors ...RequestEditorFn) (*RunScriptV1ScriptsScriptIdRunPostResponse, error)
 
 	// RunSdkActionV1SdkRunActionPostWithBodyWithResponse Run an SDK action
 	//
@@ -54591,54 +54122,6 @@ func (r GetScriptsV1ScriptsGetResponse) ContentType() string {
 	return ""
 }
 
-type CreateScriptV1ScriptsPostResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *CreateScriptResponse
-	// JSON422 the response for an HTTP 422 `application/json` response
-	JSON422 *HTTPValidationError
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r CreateScriptV1ScriptsPostResponse) GetJSON200() *CreateScriptResponse {
-	return r.JSON200
-}
-
-// GetJSON422 returns the response for an HTTP 422 `application/json` response
-func (r CreateScriptV1ScriptsPostResponse) GetJSON422() *HTTPValidationError {
-	return r.JSON422
-}
-
-// GetBody returns the raw response body bytes
-func (r CreateScriptV1ScriptsPostResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r CreateScriptV1ScriptsPostResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r CreateScriptV1ScriptsPostResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r CreateScriptV1ScriptsPostResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type GetScriptV1ScriptsScriptIdGetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -54681,102 +54164,6 @@ func (r GetScriptV1ScriptsScriptIdGetResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetScriptV1ScriptsScriptIdGetResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type DeployScriptV1ScriptsScriptIdDeployPostResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *CreateScriptResponse
-	// JSON422 the response for an HTTP 422 `application/json` response
-	JSON422 *HTTPValidationError
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r DeployScriptV1ScriptsScriptIdDeployPostResponse) GetJSON200() *CreateScriptResponse {
-	return r.JSON200
-}
-
-// GetJSON422 returns the response for an HTTP 422 `application/json` response
-func (r DeployScriptV1ScriptsScriptIdDeployPostResponse) GetJSON422() *HTTPValidationError {
-	return r.JSON422
-}
-
-// GetBody returns the raw response body bytes
-func (r DeployScriptV1ScriptsScriptIdDeployPostResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r DeployScriptV1ScriptsScriptIdDeployPostResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r DeployScriptV1ScriptsScriptIdDeployPostResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r DeployScriptV1ScriptsScriptIdDeployPostResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type RunScriptV1ScriptsScriptIdRunPostResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *json.RawMessage
-	// JSON422 the response for an HTTP 422 `application/json` response
-	JSON422 *HTTPValidationError
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r RunScriptV1ScriptsScriptIdRunPostResponse) GetJSON200() *json.RawMessage {
-	return r.JSON200
-}
-
-// GetJSON422 returns the response for an HTTP 422 `application/json` response
-func (r RunScriptV1ScriptsScriptIdRunPostResponse) GetJSON422() *HTTPValidationError {
-	return r.JSON422
-}
-
-// GetBody returns the raw response body bytes
-func (r RunScriptV1ScriptsScriptIdRunPostResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r RunScriptV1ScriptsScriptIdRunPostResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r RunScriptV1ScriptsScriptIdRunPostResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r RunScriptV1ScriptsScriptIdRunPostResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -57377,36 +56764,6 @@ func (c *ClientWithResponses) GetScriptsV1ScriptsGetWithResponse(ctx context.Con
 	return ParseGetScriptsV1ScriptsGetResponse(rsp)
 }
 
-// CreateScriptV1ScriptsPostWithBodyWithResponse Create script
-//
-// Create a new script with optional files and metadata.
-//
-// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /v1/scripts (the `CreateScriptV1ScriptsPost` operationId).
-func (c *ClientWithResponses) CreateScriptV1ScriptsPostWithBodyWithResponse(ctx context.Context, params *CreateScriptV1ScriptsPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateScriptV1ScriptsPostResponse, error) {
-	rsp, err := c.CreateScriptV1ScriptsPostWithBody(ctx, params, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCreateScriptV1ScriptsPostResponse(rsp)
-}
-
-// CreateScriptV1ScriptsPostWithResponse Create script
-//
-// Create a new script with optional files and metadata.
-//
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /v1/scripts (the `CreateScriptV1ScriptsPost` operationId).
-func (c *ClientWithResponses) CreateScriptV1ScriptsPostWithResponse(ctx context.Context, params *CreateScriptV1ScriptsPostParams, body CreateScriptV1ScriptsPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateScriptV1ScriptsPostResponse, error) {
-	rsp, err := c.CreateScriptV1ScriptsPost(ctx, params, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCreateScriptV1ScriptsPostResponse(rsp)
-}
-
 // GetScriptV1ScriptsScriptIdGetWithResponse Get script by ID
 //
 // Retrieves a specific script by its ID.
@@ -57420,51 +56777,6 @@ func (c *ClientWithResponses) GetScriptV1ScriptsScriptIdGetWithResponse(ctx cont
 		return nil, err
 	}
 	return ParseGetScriptV1ScriptsScriptIdGetResponse(rsp)
-}
-
-// DeployScriptV1ScriptsScriptIdDeployPostWithBodyWithResponse Deploy script
-//
-// # Deploy a script with updated files, creating a new version
-//
-// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /v1/scripts/{script_id}/deploy (the `DeployScriptV1ScriptsScriptIdDeployPost` operationId).
-func (c *ClientWithResponses) DeployScriptV1ScriptsScriptIdDeployPostWithBodyWithResponse(ctx context.Context, scriptId string, params *DeployScriptV1ScriptsScriptIdDeployPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeployScriptV1ScriptsScriptIdDeployPostResponse, error) {
-	rsp, err := c.DeployScriptV1ScriptsScriptIdDeployPostWithBody(ctx, scriptId, params, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseDeployScriptV1ScriptsScriptIdDeployPostResponse(rsp)
-}
-
-// DeployScriptV1ScriptsScriptIdDeployPostWithResponse Deploy script
-//
-// # Deploy a script with updated files, creating a new version
-//
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /v1/scripts/{script_id}/deploy (the `DeployScriptV1ScriptsScriptIdDeployPost` operationId).
-func (c *ClientWithResponses) DeployScriptV1ScriptsScriptIdDeployPostWithResponse(ctx context.Context, scriptId string, params *DeployScriptV1ScriptsScriptIdDeployPostParams, body DeployScriptV1ScriptsScriptIdDeployPostJSONRequestBody, reqEditors ...RequestEditorFn) (*DeployScriptV1ScriptsScriptIdDeployPostResponse, error) {
-	rsp, err := c.DeployScriptV1ScriptsScriptIdDeployPost(ctx, scriptId, params, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseDeployScriptV1ScriptsScriptIdDeployPostResponse(rsp)
-}
-
-// RunScriptV1ScriptsScriptIdRunPostWithResponse Run script
-//
-// Run a script.
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /v1/scripts/{script_id}/run (the `RunScriptV1ScriptsScriptIdRunPost` operationId).
-func (c *ClientWithResponses) RunScriptV1ScriptsScriptIdRunPostWithResponse(ctx context.Context, scriptId string, params *RunScriptV1ScriptsScriptIdRunPostParams, reqEditors ...RequestEditorFn) (*RunScriptV1ScriptsScriptIdRunPostResponse, error) {
-	rsp, err := c.RunScriptV1ScriptsScriptIdRunPost(ctx, scriptId, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseRunScriptV1ScriptsScriptIdRunPostResponse(rsp)
 }
 
 // RunSdkActionV1SdkRunActionPostWithBodyWithResponse Run an SDK action
@@ -60916,39 +60228,6 @@ func ParseGetScriptsV1ScriptsGetResponse(rsp *http.Response) (*GetScriptsV1Scrip
 	return response, nil
 }
 
-// ParseCreateScriptV1ScriptsPostResponse parses an HTTP response from a CreateScriptV1ScriptsPostWithResponse call
-func ParseCreateScriptV1ScriptsPostResponse(rsp *http.Response) (*CreateScriptV1ScriptsPostResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &CreateScriptV1ScriptsPostResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest CreateScriptResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
-		var dest HTTPValidationError
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON422 = &dest
-
-	}
-
-	return response, nil
-}
-
 // ParseGetScriptV1ScriptsScriptIdGetResponse parses an HTTP response from a GetScriptV1ScriptsScriptIdGetWithResponse call
 func ParseGetScriptV1ScriptsScriptIdGetResponse(rsp *http.Response) (*GetScriptV1ScriptsScriptIdGetResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -60965,72 +60244,6 @@ func ParseGetScriptV1ScriptsScriptIdGetResponse(rsp *http.Response) (*GetScriptV
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Script
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
-		var dest HTTPValidationError
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON422 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseDeployScriptV1ScriptsScriptIdDeployPostResponse parses an HTTP response from a DeployScriptV1ScriptsScriptIdDeployPostWithResponse call
-func ParseDeployScriptV1ScriptsScriptIdDeployPostResponse(rsp *http.Response) (*DeployScriptV1ScriptsScriptIdDeployPostResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &DeployScriptV1ScriptsScriptIdDeployPostResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest CreateScriptResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
-		var dest HTTPValidationError
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON422 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseRunScriptV1ScriptsScriptIdRunPostResponse parses an HTTP response from a RunScriptV1ScriptsScriptIdRunPostWithResponse call
-func ParseRunScriptV1ScriptsScriptIdRunPostResponse(rsp *http.Response) (*RunScriptV1ScriptsScriptIdRunPostResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &RunScriptV1ScriptsScriptIdRunPostResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest json.RawMessage
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
