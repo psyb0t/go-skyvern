@@ -8370,7 +8370,7 @@ type TaskRunRequestInput struct {
 	MaxScreenshotScrolls *int `json:"max_screenshot_scrolls,omitempty"`
 
 	// MaxSteps
-	// Maximum number of steps the task can take. Task will fail if it exceeds this number. Cautions: a run that takes more steps can cost more, so please set this number to a reasonable value. Contact sales@skyvern.com for custom pricing.
+	// Step budget for the task. A task that runs on skyvern-1.0 fails when it exceeds this number. On skyvern-3.0 it is not an exact stop: a positive value under 24 runs as 24, and a run still making progress can be granted steps past the budget. A run that takes more steps can cost more, so set a reasonable value. Contact sales@skyvern.com for custom pricing.
 	//
 	//
 	// Example: 10
@@ -8582,7 +8582,7 @@ type TaskRunRequestOutput struct {
 	MaxScreenshotScrolls *int `json:"max_screenshot_scrolls,omitempty"`
 
 	// MaxSteps
-	// Maximum number of steps the task can take. Task will fail if it exceeds this number. Cautions: a run that takes more steps can cost more, so please set this number to a reasonable value. Contact sales@skyvern.com for custom pricing.
+	// Step budget for the task. A task that runs on skyvern-1.0 fails when it exceeds this number. On skyvern-3.0 it is not an exact stop: a positive value under 24 runs as 24, and a run still making progress can be granted steps past the budget. A run that takes more steps can cost more, so set a reasonable value. Contact sales@skyvern.com for custom pricing.
 	//
 	//
 	// Example: 10
@@ -10584,6 +10584,11 @@ type WorkflowRunResponse struct {
 	// QueuedAt Timestamp when this run was queued
 	QueuedAt *time.Time `json:"queued_at,omitempty"`
 
+	// QueuedReason What a queued run is waiting on before it can start, when known.
+	//
+	// Example: Waiting for its desktop machine, which is offline
+	QueuedReason *string `json:"queued_reason,omitempty"`
+
 	// RecordingArchived True when the recording exists but has been archived to cold storage and is not currently accessible.
 	RecordingArchived *bool `json:"recording_archived,omitempty"`
 
@@ -11570,7 +11575,7 @@ type GetRunsV2V1RunsGetParams struct {
 	// Tags Filter by run tags. Each term is a label (`production`), a group (`env:*`), or a group:label (`env:prod`). Repeat the param or comma-separate (`?tags=env:prod,env:staging`). AND across distinct terms, OR within a group's labels (`?tags=customer:acme,env:prod,env:staging` -> customer=acme AND env in (prod, staging)). A label term matches the value across any/no group. Matches current tag values only.
 	Tags *[]string `form:"tags,omitempty" json:"tags,omitempty"`
 
-	// FailureCategory Exact-match filter on a workflow run's top classifier failure category (`failure_category[0].category`). Only failed, terminated, and timed_out runs are eligible; canceled runs are never returned by this filter. Applies to `run_type=workflow_run` only , combined with a task run_type it matches nothing.
+	// FailureCategory Exact-match filter on a workflow run's top classifier failure category (`failure_category[0].category`). A run whose first entry is an anti-bot diagnostic or a model verdict has no top category and never matches. Only failed, terminated, and timed_out runs are eligible; canceled runs are never returned by this filter. Applies to `run_type=workflow_run` only , combined with a task run_type it matches nothing.
 	FailureCategory *string `form:"failure_category,omitempty" json:"failure_category,omitempty"`
 
 	// ExcludeEmberRuns Leave out the test runs that Ember starts while it builds an agent. They are listed by default.

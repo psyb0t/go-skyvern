@@ -2,6 +2,11 @@
 
 All notable changes per release. Versions follow [semver](https://semver.org).
 
+## v0.12.1, 2026-12-17
+
+- Regenerated the generated code (1 file changed, 8 insertions(+), 3 deletions(-)).
+- `WorkflowRunResponse.QueuedReason`: added.
+
 ## v0.12.0, 2026-12-16
 
 - Removed the `StreamTransport` field (`stream_transport`) from `BrowserSessionResponse`. Code that reads it must change.
